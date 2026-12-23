@@ -606,9 +606,6 @@ button {
 
 .selector-item.focused {
     background: #e50914;
-    border-color: #fff;
-    outline: 3px solid #fff;
-    outline-offset: 3px;
     box-shadow: 0 0 18px rgba(229,9,20,.55);
 }
 

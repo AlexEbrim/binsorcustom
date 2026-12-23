@@ -66,7 +66,7 @@ try {
 
     var status = document.getElementById("status");
     var details = document.getElementById("details");
-
+    var returnToSearch = false;
     var detailTitle = document.getElementById("detail-title");
     var detailDescription = document.getElementById("detail-description");
     var detailPoster = document.getElementById("detail-poster");
@@ -546,13 +546,17 @@ function openSearch() {
 }
 
 
-function closeSearch() {
+function closeSearch(keepState) {
     searchOpen = false;
     searchScreen.style.display = "none";
     document.getElementById("app").style.display = "block";
 
-    searchResults = [];
-    searchResultsContainer.innerHTML = "";
+    if (!keepState) {
+        searchResults = [];
+        selectedSearchIndex = 0;
+        searchResultsContainer.innerHTML = "";
+        returnToSearch = false;
+    }
 
     updateSelection();
 }
@@ -692,7 +696,8 @@ function openSearchResult(index) {
 
     if (!media) return;
 
-    closeSearch();
+    returnToSearch = true;
+    closeSearch(true);
     openDetails(media);
 }
 
@@ -1267,10 +1272,26 @@ function openDetails(media) {
 
 
     function closeDetails() {
-        detailOpen = false;
-        details.style.display = "none";
-        updateSelection();
+    detailOpen = false;
+    details.style.display = "none";
+
+    if (returnToSearch) {
+        returnToSearch = false;
+
+        document.getElementById("app").style.display = "none";
+        searchScreen.style.display = "block";
+
+        searchOpen = true;
+        searchFocusArea = "results";
+
+        searchInput.blur();
+        updateSearchSelection();
+
+        return;
     }
+
+    updateSelection();
+}
 
 var playerFooterTimer = null;
 
