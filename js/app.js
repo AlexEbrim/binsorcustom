@@ -21,8 +21,18 @@ try {
     };
 
     dataWorker.onerror = function (error) {
-        console.log("[Bisnor TV] Worker error: " + error.message);
-    };
+    console.log("[Bisnor TV] Worker error: " + error.message);
+
+    dataWorker = null;
+
+    for (var id in workerJobs) {
+        if (workerJobs.hasOwnProperty(id)) {
+            var job = workerJobs[id];
+            delete workerJobs[id];
+            job.done(new Error("Worker unavailable"));
+        }
+    }
+};
 } catch (e) {
     console.log("[Bisnor TV] Worker unavailable: " + e.message);
 }
@@ -244,26 +254,64 @@ function updateDetailsSelection() {
     }
 
     function normalizeListAsync(raw, type, done) {
-    var source = extractArray(raw);
+    if (dataWorker) {
+        var id = ++workerJobId;
+
+        workerJobs[id] = {
+            done: function (error, result) {
+                if (error) {
+                    console.log("[Bisnor TV] Worker processing error: " + error.message);
+                    done([]);
+                } else {
+                    done(result);
+                }
+            }
+        };
+
+        try {
+            dataWorker.postMessage({
+                id: id,
+                type: type,
+                raw: typeof raw === "string" ? raw : JSON.stringify(raw || [])
+            });
+        } catch (e) {
+            delete workerJobs[id];
+            console.log("[Bisnor TV] Worker send error: " + e.message);
+            normalizeListFallback(raw, type, done);
+        }
+
+        return;
+    }
+
+    normalizeListFallback(raw, type, done);
+}
+
+function normalizeListFallback(raw, type, done) {
+    var source;
+
+    try {
+        source = extractArray(
+            typeof raw === "string" ? JSON.parse(raw || "[]") : raw
+        );
+    } catch (e) {
+        done([]);
+        return;
+    }
+
     var result = [];
     var index = 0;
-    var batchSize = 15;
 
     function processBatch() {
-        var end = Math.min(index + batchSize, source.length);
+        var end = Math.min(index + 10, source.length);
 
         while (index < end) {
             var media = cleanMedia(source[index], type);
-
-            if (media) {
-                result.push(media);
-            }
-
+            if (media) result.push(media);
             index++;
         }
 
         if (index < source.length) {
-            setTimeout(processBatch, 0);
+            setTimeout(processBatch, 16);
         } else {
             done(result);
         }
