@@ -240,6 +240,7 @@
                 card.className = "media-card";
                 card.type = "button";
                 card.setAttribute("data-media-id", String(media.id));
+                card._bisnorMedia = media;
                 card.setAttribute("aria-label", media.title);
 
                 var img = document.createElement("img");
@@ -544,23 +545,43 @@ function handleKey(event) {
     }
 
     if (
-        key === "Enter" ||
-        key === "Accept" ||
-        key === "Select" ||
-        code === 13 ||
-        code === 23
+    key === "Enter" ||
+    key === "Accept" ||
+    key === "Select" ||
+    code === 13 ||
+    code === 23
+) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (event.repeat) return;
+
+    var focused = document.activeElement;
+
+    if (!focused) return;
+
+    if (
+        focused.classList.contains("media-card") &&
+        focused._bisnorMedia
     ) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        if (event.repeat) return;
-
-        var focused = document.activeElement;
-
-        if (focused && focused.tagName === "BUTTON") {
-            focused.click();
-        }
+        openDetail(focused._bisnorMedia);
+        return;
     }
+
+    if (focused.id === "hero-open") {
+        if (activeMedia) openDetail(activeMedia);
+        return;
+    }
+
+    if (focused.id === "detail-back") {
+        closeDetail();
+        return;
+    }
+
+    if (focused.tagName === "BUTTON") {
+        focused.click();
+    }
+}
 }
 
 document.addEventListener("keydown", handleKey, true);
