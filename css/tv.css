@@ -170,7 +170,7 @@ body {
 /* Movie sections */
 .primary-btn.active {
     outline: 3px solid #fff;
-    outline-offset: 5px;
+    outline-offset: 0px;
     box-shadow: 0 0 25px rgba(229, 9, 20, .8);
 }
 .movie-section {
@@ -248,7 +248,7 @@ body {
     border-color: #fff;
     transform: scale(1.06);
     z-index: 5;
-    box-shadow: 0 10px 35px rgba(0,0,0,.8), 0 0 0 2px #e50914;
+    box-shadow: 0 0px 0px rgba(0,0,0,.8), 0 0 0 2px #ff9d09;
 }
 
 .card::before {
@@ -333,14 +333,17 @@ body {
 }
 
 .detail-info {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
+    min-height: 0;
+    height: calc(100vh - 130px);
     max-height: calc(100vh - 130px);
     padding: 15px 35px 15px 20px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
     -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
 }
 
 .detail-info::-webkit-scrollbar {
@@ -417,8 +420,10 @@ body {
         height: 390px;
     }
     .detail-info {
-    max-height: calc(100vh - 80px);
-}
+        height: calc(100vh - 80px);
+        max-height: calc(100vh - 80px);
+        min-height: 0;
+    }
     .hero h1 {
         font-size: 36px;
     }
@@ -576,7 +581,7 @@ button {
 
 #details button.active {
     outline: 3px solid #fff;
-    outline-offset: 5px;
+    outline-offset: 0px;
     box-shadow: 0 0 25px rgba(229, 9, 20, .8);
 }
 
@@ -629,6 +634,8 @@ button {
 
 .selector-item.focused {
     background: #e50914;
+    border-color: #fff;
+    outline-offset: 3px;
     box-shadow: 0 0 18px rgba(229,9,20,.55);
 }
 
@@ -735,5 +742,4 @@ button {
     outline: none;
     outline-offset: 0;
     border-color: #e50914;
-    box-shadow: 0 0 0 2px #e50914, 0 8px 25px rgba(0,0,0,.7);
 }
