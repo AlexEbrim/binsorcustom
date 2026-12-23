@@ -357,65 +357,162 @@
         }
     }
 
-    function moveFocus(key) {
-        var current = document.activeElement;
+function moveFocus(key) {
+    var current = document.activeElement;
+    var rowIds = ["movies-row", "series-row", "top-row", "anime-row"];
 
-        if (!current || focusables.indexOf(current) < 0) {
-            if (focusables.length) focusables[0].focus();
-            return;
+    function getCards(rowId) {
+        var row = document.getElementById(rowId);
+        return row ? row.querySelectorAll(".media-card") : [];
+    }
+
+    function focusElement(element) {
+        if (!element) return;
+
+        element.focus();
+
+        var app = document.getElementById("app");
+        var appRect = app.getBoundingClientRect();
+        var elementRect = element.getBoundingClientRect();
+
+        if (elementRect.top < appRect.top) {
+            app.scrollTop -= appRect.top - elementRect.top;
+        } else if (elementRect.bottom > appRect.bottom) {
+            app.scrollTop += elementRect.bottom - appRect.bottom;
         }
+    }
 
-        var rect = current.getBoundingClientRect();
-        var best = null;
-        var bestScore = Infinity;
+    function focusNearestCard(cards, reference) {
+        if (!cards || !cards.length) return;
 
-        for (var i = 0; i < focusables.length; i++) {
-            var candidate = focusables[i];
+        var referenceRect = reference.getBoundingClientRect();
+        var referenceX = referenceRect.left + referenceRect.width / 2;
+        var target = null;
+        var bestDistance = Infinity;
 
-            if (candidate === current) continue;
+        for (var i = 0; i < cards.length; i++) {
+            var rect = cards[i].getBoundingClientRect();
+            var centerX = rect.left + rect.width / 2;
+            var distance = Math.abs(centerX - referenceX);
 
-            var r = candidate.getBoundingClientRect();
-
-            var dx = (r.left + r.width / 2) - (rect.left + rect.width / 2);
-            var dy = (r.top + r.height / 2) - (rect.top + rect.height / 2);
-
-            var valid =
-                (key === "left" && dx < -5) ||
-                (key === "right" && dx > 5) ||
-                (key === "up" && dy < -5) ||
-                (key === "down" && dy > 5);
-
-            if (!valid) continue;
-
-            var primary =
-                (key === "left" || key === "right") ?
-                    Math.abs(dx) : Math.abs(dy);
-
-            var secondary =
-                (key === "left" || key === "right") ?
-                    Math.abs(dy) : Math.abs(dx);
-
-            var score = primary + secondary * 2.4;
-
-            if (score < bestScore) {
-                bestScore = score;
-                best = candidate;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                target = cards[i];
             }
         }
 
-        if (best) {
-            best.focus();
-            best.scrollIntoView({
-                block: "nearest",
-                inline: "nearest"
-            });
+        focusElement(target);
+    }
+
+    if (!current) return;
+
+    if (current.id === "hero-open" && key === "down") {
+        var firstCards = getCards("movies-row");
+
+        if (firstCards.length) {
+            focusElement(firstCards[0]);
+        }
+
+        return;
+    }
+
+    if (current.classList.contains("media-card")) {
+        var currentRow = current.parentNode;
+        var rowIndex = rowIds.indexOf(currentRow.id);
+
+        if (rowIndex !== -1) {
+            var cards = getCards(currentRow.id);
+            var cardIndex = Array.prototype.indexOf.call(cards, current);
+
+            if (key === "left" || key === "right") {
+                var nextIndex = cardIndex + (key === "right" ? 1 : -1);
+
+                if (cards[nextIndex]) {
+                    focusElement(cards[nextIndex]);
+                }
+
+                return;
+            }
+
+            if (key === "up") {
+                if (rowIndex === 0) {
+                    focusElement(document.getElementById("hero-open"));
+                } else {
+                    for (var up = rowIndex - 1; up >= 0; up--) {
+                        var upperCards = getCards(rowIds[up]);
+
+                        if (upperCards.length) {
+                            focusNearestCard(upperCards, current);
+                            break;
+                        }
+                    }
+                }
+
+                return;
+            }
+
+            if (key === "down") {
+                for (var down = rowIndex + 1; down < rowIds.length; down++) {
+                    var lowerCards = getCards(rowIds[down]);
+
+                    if (lowerCards.length) {
+                        focusNearestCard(lowerCards, current);
+                        break;
+                    }
+                }
+
+                return;
+            }
         }
     }
+
+    refreshFocusables();
+
+    var rect = current.getBoundingClientRect();
+    var best = null;
+    var bestScore = Infinity;
+
+    for (var i = 0; i < focusables.length; i++) {
+        var candidate = focusables[i];
+
+        if (candidate === current) continue;
+
+        var r = candidate.getBoundingClientRect();
+
+        var dx = (r.left + r.width / 2) - (rect.left + rect.width / 2);
+        var dy = (r.top + r.height / 2) - (rect.top + rect.height / 2);
+
+        var valid =
+            (key === "left" && dx < -5) ||
+            (key === "right" && dx > 5) ||
+            (key === "up" && dy < -5) ||
+            (key === "down" && dy > 5);
+
+        if (!valid) continue;
+
+        var primary = (key === "left" || key === "right")
+            ? Math.abs(dx) : Math.abs(dy);
+
+        var secondary = (key === "left" || key === "right")
+            ? Math.abs(dy) : Math.abs(dx);
+
+        var score = primary + secondary * 2.4;
+
+        if (score < bestScore) {
+            bestScore = score;
+            best = candidate;
+        }
+    }
+
+    if (best) {
+        focusElement(best);
+    }
+}
 
     function handleKey(event) {
     var key = event.key;
     var code = event.keyCode || event.which;
-
+     
     if (key === "ArrowLeft" || code === 37) {
         event.preventDefault();
         moveFocus("left");
@@ -466,10 +563,29 @@
         if (event.repeat) return;
 
         var focused = document.activeElement;
-
         if (focused && focused.tagName === "BUTTON") {
-            focused.click();
-        }
+    var clickEvent = document.createEvent("MouseEvents");
+
+    clickEvent.initMouseEvent(
+        "click",
+        true,
+        true,
+        window,
+        1,
+        0,
+        0,
+        0,
+        0,
+        false,
+        false,
+        false,
+        false,
+        0,
+        null
+    );
+
+    focused.dispatchEvent(clickEvent);
+}
     }
 }
 
