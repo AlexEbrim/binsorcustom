@@ -355,23 +355,39 @@ body {
 .detail-backdrop {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     opacity: 0;
-    background-position: center 25%;
+    background-position: center center;
     background-size: cover;
     background-repeat: no-repeat;
     transition: opacity .8s ease;
 }
+
 .detail-screen:not(.hidden) .detail-backdrop {
     opacity: 1;
 }
+
+.detail-backdrop::before {
+    content: "";
+    position: absolute;
+    inset: -15px;
+    background-image: inherit;
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: blur(20px);
+    transform: scale(1.03);
+}
+
 .detail-backdrop::after {
     content: "";
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(270deg, rgba(0,0,0,.97), rgba(0,0,0,.75), rgba(0,0,0,.3)),
-        linear-gradient(0deg, #080808 0%, transparent 80%);
+        linear-gradient(270deg, rgba(0,0,0,.94), rgba(0,0,0,.68), rgba(0,0,0,.28)),
+        linear-gradient(0deg, #080808 0%, transparent 85%);
 }
+
 .detail-content {
     position: relative;
     max-width: 950px;

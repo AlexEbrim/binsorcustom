@@ -1,340 +1,541 @@
+
 (function () {
-  "use strict";
+    "use strict";
 
-  // API values are taken from Bisnor's current IranFlix integration.
-  var API_KEY = "4F5A9C3D9A86FA54EACEDDD635185";
-  var API_SERVERS = [
-    "https://bisnor-pwa.drive-storage-hnn.workers.dev",
-    "https://server-hi-speed-iran.info",
-    "https://hostinnegar.com",
-    "https://windowsdiba.info"
-];
-  var activeMedia = null;
-  var focusables = [];
-  var toastTimer = null;
+    var API_KEY = "4F5A9C3D9A86FA54EACEDDD635185";
 
-  var ENDPOINTS = {
-    movies: "/api/movie/by/filtres/0/created/0/" + API_KEY + "/",
-    series: "/api/serie/by/filtres/0/created/0/" + API_KEY + "/",
-    top: "/api/movie/by/filtres/0/imdb/0/" + API_KEY + "/",
-    anime: "/api/movie/by/filtres/3/created/0/" + API_KEY + "/"
-  };
-function setHero(media) {
-    activeMedia = media;
+    var API_SERVERS = [
+        "https://bisnor-pwa.drive-storage-hnn.workers.dev",
+        "https://server-hi-speed-iran.info",
+        "https://hostinnegar.com",
+        "https://windowsdiba.info"
+    ];
 
-    var hero = document.getElementById("hero");
-    var imageUrl = media.cover || media.image || "";
+    var activeMedia = null;
+    var focusables = [];
+    var toastTimer = null;
+    var detailLoadId = 0;
 
-    hero.className = "hero fade-out";
+    var ENDPOINTS = {
+        movies: "/api/movie/by/filtres/0/created/0/" + API_KEY + "/",
+        series: "/api/serie/by/filtres/0/created/0/" + API_KEY + "/",
+        top: "/api/movie/by/filtres/0/imdb/0/" + API_KEY + "/",
+        anime: "/api/movie/by/filtres/3/created/0/" + API_KEY + "/"
+    };
 
-    setTimeout(function () {
-        document.getElementById("hero-title").textContent = media.title;
-        document.getElementById("hero-meta").textContent =
-            (media.year ? media.year + "  ·  " : "") +
-            (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : (media.type === "serie" ? "سریال" : "فیلم"));
+    function setHero(media) {
+        activeMedia = media;
 
-        document.getElementById("hero-description").textContent =
-            media.description || "برای دیدن اطلاعات بیشتر، جزئیات این عنوان را باز کنید.";
+        var hero = document.getElementById("hero");
+        var imageUrl = media.backdrop || media.cover || media.image || "";
 
-        if (imageUrl) {
-            hero.style.backgroundImage =
-                "linear-gradient(90deg,#101d32,#172b47),url('" + imageUrl.replace(/'/g, "%27") + "')";
-        }
-
-        hero.className = "hero";
+        hero.className = "hero fade-out";
 
         setTimeout(function () {
+            document.getElementById("hero-title").textContent = media.title;
+
+            document.getElementById("hero-meta").textContent =
+                (media.year ? media.year + "  ·  " : "") +
+                (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) :
+                    (media.type === "serie" ? "سریال" : "فیلم"));
+
+            document.getElementById("hero-description").textContent =
+                media.description || "برای دیدن اطلاعات بیشتر، جزئیات این عنوان را باز کنید.";
+
+            if (imageUrl) {
+                var safeUrl = imageUrl.replace(/'/g, "%27");
+
+                hero.style.backgroundImage =
+                    "linear-gradient(90deg, rgba(8,8,8,.92) 0%, rgba(8,8,8,.55) 45%, rgba(8,8,8,.08) 100%), url('" +
+                    safeUrl + "')";
+            } else {
+                hero.style.backgroundImage =
+                    "linear-gradient(135deg, #242424, #080808)";
+            }
+
             hero.className = "hero";
-        }, 850);
-    }, 450);
-}
-  function request(url, done) {
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", url, true);
-    xhr.timeout = 14000;
-    xhr.onreadystatechange = function () {
-      if (xhr.readyState !== 4) return;
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try { done(null, JSON.parse(xhr.responseText)); }
-        catch (e) { done(new Error("پاسخ API قابل‌خواندن نیست")); }
-      } else {
-        done(new Error("HTTP " + xhr.status));
-      }
-    };
-    xhr.ontimeout = function () { done(new Error("مهلت اتصال تمام شد")); };
-    xhr.onerror = function () { done(new Error("خطای ارتباط با سرور")); };
-    xhr.send();
-  }
-
-  function fetchEndpoint(path, done) {
-    var index = 0;
-    function next(lastError) {
-      if (index >= API_SERVERS.length) {
-        done(lastError || new Error("همه سرورها در دسترس نیستند"));
-        return;
-      }
-      var base = API_SERVERS[index++];
-      request(base + path, function (err, data) {
-        if (err) next(err);
-        else done(null, data);
-      });
+        }, 450);
     }
-    next(null);
-  }
 
-  function firstValue(obj, keys, fallback) {
-    var i;
-    for (i = 0; i < keys.length; i++) {
-      if (obj[keys[i]] !== undefined && obj[keys[i]] !== null && obj[keys[i]] !== "") return obj[keys[i]];
-    }
-    return fallback;
-  }
+    function request(url, done) {
+        var xhr = new XMLHttpRequest();
 
-  function cleanMedia(raw, type) {
-    if (!raw || typeof raw !== "object") return null;
-    var title = String(firstValue(raw, ["title", "name", "fa_title"], "")).trim();
-    if (!title) return null;
-    var image = firstValue(raw, ["image", "poster", "poster_url", "thumbnail", "cover"], "");
-    var cover = firstValue(raw, ["cover", "backdrop", "cover_url", "image"], image);
-    var score = parseFloat(firstValue(raw, ["imdb", "imdb_rating", "rating"], 0)) || 0;
-    return {
-      id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
-      type: type,
-      title: title,
-      description: String(firstValue(raw, ["description", "summary", "story"], "")),
-      year: firstValue(raw, ["year", "release_year", "publish_year"], ""),
-      imdb: score,
-      image: String(image || ""),
-      cover: String(cover || image || "")
-    };
-  }
+        xhr.open("GET", url, true);
+        xhr.timeout = 14000;
 
-  function normalizeList(raw, type) {
-    var list = raw;
-    if (raw && !Array.isArray(raw)) {
-      list = firstValue(raw, ["data", "results", "items", "movies", "series"], []);
-    }
-    if (!Array.isArray(list)) return [];
-    var result = [];
-    for (var i = 0; i < list.length; i++) {
-      var item = cleanMedia(list[i], type);
-      if (item) result.push(item);
-    }
-    return result;
-  }
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
 
-  function loadRow(key, type, elementId, label) {
-    fetchEndpoint(ENDPOINTS[key], function (err, raw) {
-      var items = err ? [] : normalizeList(raw, type);
-      renderRow(elementId, items);
-      if (key === "movies" && items.length) setHero(items[0]);
-      if (err) console.log("[Bisnor TV] " + key + ": " + err.message);
-    });
-  }
-
-  function renderRow(elementId, items) {
-    var row = document.getElementById(elementId);
-    row.innerHTML = "";
-    if (!items.length) {
-      row.innerHTML = '<div class="empty">محتوایی دریافت نشد.</div>';
-      return;
-    }
-    for (var i = 0; i < items.length; i++) {
-      (function (media) {
-        var card = document.createElement("button");
-        card.className = "media-card";
-        card.type = "button";
-        card.setAttribute("data-media-id", String(media.id));
-        card.setAttribute("aria-label", media.title);
-        var img = document.createElement("img");
-        img.alt = "";
-        img.src = media.image || media.cover || "";
-        img.onerror = function () {
-          img.style.display = "none";
-          var fallback = document.createElement("div");
-          fallback.className = "poster-fallback";
-          fallback.textContent = media.title;
-          card.insertBefore(fallback, card.firstChild);
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    done(null, JSON.parse(xhr.responseText));
+                } catch (e) {
+                    done(new Error("پاسخ API قابل‌خواندن نیست"));
+                }
+            } else {
+                done(new Error("HTTP " + xhr.status));
+            }
         };
-        var gradient = document.createElement("span");
-        gradient.className = "card-gradient";
-        var title = document.createElement("span");
-        title.className = "card-title";
-        title.textContent = media.title;
-        card.appendChild(img);
-        card.appendChild(gradient);
-        card.appendChild(title);
-        if (media.imdb > 0) {
-          var rating = document.createElement("span");
-          rating.className = "rating";
-          rating.textContent = "★ " + media.imdb.toFixed(1);
-          card.appendChild(rating);
-        }
-        card.addEventListener("click", function () { openDetail(media); });
-        row.appendChild(card);
-      })(items[i]);
+
+        xhr.ontimeout = function () {
+            done(new Error("مهلت اتصال تمام شد"));
+        };
+
+        xhr.onerror = function () {
+            done(new Error("خطای ارتباط با سرور"));
+        };
+
+        xhr.send();
     }
-    refreshFocusables();
-  }
 
-  
-function setHero(media) {
-    activeMedia = media;
+    function fetchEndpoint(path, done) {
+        var index = 0;
 
-    var hero = document.getElementById("hero");
-    var imageUrl = media.cover || media.image || "";
+        function next(lastError) {
+            if (index >= API_SERVERS.length) {
+                done(lastError || new Error("همه سرورها در دسترس نیستند"));
+                return;
+            }
 
-    hero.className = "hero fade-out";
+            var base = API_SERVERS[index++];
 
-    setTimeout(function () {
-        document.getElementById("hero-title").textContent = media.title;
+            request(base + path, function (err, data) {
+                if (err) {
+                    next(err);
+                } else {
+                    done(null, data);
+                }
+            });
+        }
 
-        document.getElementById("hero-meta").textContent =
+        next(null);
+    }
+
+    function firstValue(obj, keys, fallback) {
+        for (var i = 0; i < keys.length; i++) {
+            if (
+                obj[keys[i]] !== undefined &&
+                obj[keys[i]] !== null &&
+                obj[keys[i]] !== ""
+            ) {
+                return obj[keys[i]];
+            }
+        }
+
+        return fallback;
+    }
+
+    function cleanMedia(raw, type) {
+        if (!raw || typeof raw !== "object") return null;
+
+        var title = String(
+            firstValue(raw, ["title", "name", "fa_title"], "")
+        ).trim();
+
+        if (!title) return null;
+
+        var image = firstValue(
+            raw,
+            ["image", "poster", "poster_url", "thumbnail"],
+            ""
+        );
+
+        var cover = firstValue(
+            raw,
+            ["cover", "cover_url"],
+            ""
+        );
+
+        var backdrop = firstValue(
+            raw,
+            [
+                "backdrop",
+                "backdrop_url",
+                "backdrop_image",
+                "banner",
+                "banner_url",
+                "background",
+                "background_url",
+                "landscape",
+                "landscape_url",
+                "large_image",
+                "big_image"
+            ],
+            ""
+        );
+
+        var score = parseFloat(
+            firstValue(raw, ["imdb", "imdb_rating", "rating"], 0)
+        ) || 0;
+
+        return {
+            id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
+            type: type,
+            title: title,
+            description: String(
+                firstValue(raw, ["description", "summary", "story"], "")
+            ),
+            year: firstValue(raw, ["year", "release_year", "publish_year"], ""),
+            imdb: score,
+            image: String(image || ""),
+            cover: String(cover || ""),
+            backdrop: String(backdrop || "")
+        };
+    }
+
+    function normalizeList(raw, type) {
+        var list = raw;
+
+        if (raw && !Array.isArray(raw)) {
+            list = firstValue(
+                raw,
+                ["data", "results", "items", "movies", "series"],
+                []
+            );
+        }
+
+        if (!Array.isArray(list)) return [];
+
+        var result = [];
+
+        for (var i = 0; i < list.length; i++) {
+            var item = cleanMedia(list[i], type);
+
+            if (item) result.push(item);
+        }
+
+        return result;
+    }
+
+    function loadRow(key, type, elementId, label) {
+        fetchEndpoint(ENDPOINTS[key], function (err, raw) {
+            var items = err ? [] : normalizeList(raw, type);
+
+            renderRow(elementId, items);
+
+            if (key === "movies" && items.length) {
+                setHero(items[0]);
+            }
+
+            if (err) {
+                console.log("[Bisnor TV] " + key + ": " + err.message);
+            }
+        });
+    }
+
+    function renderRow(elementId, items) {
+        var row = document.getElementById(elementId);
+
+        row.innerHTML = "";
+
+        if (!items.length) {
+            row.innerHTML = '<div class="empty">محتوایی دریافت نشد.</div>';
+            return;
+        }
+
+        for (var i = 0; i < items.length; i++) {
+            (function (media) {
+                var card = document.createElement("button");
+
+                card.className = "media-card";
+                card.type = "button";
+                card.setAttribute("data-media-id", String(media.id));
+                card.setAttribute("aria-label", media.title);
+
+                var img = document.createElement("img");
+
+                img.alt = "";
+                img.src = media.image || media.cover || media.backdrop || "";
+
+                img.onerror = function () {
+                    img.style.display = "none";
+
+                    var fallback = document.createElement("div");
+
+                    fallback.className = "poster-fallback";
+                    fallback.textContent = media.title;
+
+                    card.insertBefore(fallback, card.firstChild);
+                };
+
+                var gradient = document.createElement("span");
+                gradient.className = "card-gradient";
+
+                var title = document.createElement("span");
+                title.className = "card-title";
+                title.textContent = media.title;
+
+                card.appendChild(img);
+                card.appendChild(gradient);
+                card.appendChild(title);
+
+                if (media.imdb > 0) {
+                    var rating = document.createElement("span");
+
+                    rating.className = "rating";
+                    rating.textContent = "★ " + media.imdb.toFixed(1);
+
+                    card.appendChild(rating);
+                }
+
+                card.addEventListener("click", function () {
+                    openDetail(media);
+                });
+
+                row.appendChild(card);
+            })(items[i]);
+        }
+
+        refreshFocusables();
+    }
+
+    function openDetail(media) {
+        activeMedia = media;
+
+        var detail = document.getElementById("detail");
+        var backdrop = detail.querySelector(".detail-backdrop");
+
+        var imageUrl =
+            media.backdrop ||
+            media.cover ||
+            media.image ||
+            "";
+
+        var loadId = ++detailLoadId;
+
+        document.getElementById("detail-title").textContent = media.title;
+
+        document.getElementById("detail-type").textContent =
+            media.type === "serie" ? "سریال" : "فیلم";
+
+        document.getElementById("detail-meta").textContent =
             (media.year ? media.year + "  ·  " : "") +
-            (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : (media.type === "serie" ? "سریال" : "فیلم"));
+            (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : "");
 
-        document.getElementById("hero-description").textContent =
-            media.description || "برای دیدن اطلاعات بیشتر، جزئیات این عنوان را باز کنید.";
+        document.getElementById("detail-description").textContent =
+            media.description || "توضیحی برای این عنوان ثبت نشده است.";
 
-        if (imageUrl) {
-            var safeUrl = imageUrl.replace(/'/g, "%27");
+        detail.className = "detail-screen hidden";
 
-            hero.style.backgroundImage =
-                "linear-gradient(90deg, rgba(8,8,8,.92) 0%, rgba(8,8,8,.55) 45%, rgba(8,8,8,.08) 100%), url('" +
-                safeUrl + "')";
-        } else {
-            hero.style.backgroundImage =
-                "linear-gradient(135deg, #242424, #080808)";
+        function showDetail() {
+            if (loadId !== detailLoadId) return;
+
+            detail.className = "detail-screen";
+            document.getElementById("detail-back").focus();
         }
 
-        hero.className = "hero";
+        if (!imageUrl) {
+            backdrop.style.backgroundImage =
+                "linear-gradient(135deg, #242424, #080808)";
 
-    }, 450);
-}
+            showDetail();
+            return;
+        }
 
+        var preload = new Image();
 
-function openDetail(media) {
-    activeMedia = media;
+        preload.onload = function () {
+            if (loadId !== detailLoadId) return;
 
-    var detail = document.getElementById("detail");
-    var backdrop = detail.querySelector(".detail-backdrop");
-    var imageUrl = media.cover || media.image || "";
+            backdrop.style.backgroundImage =
+                "url('" + imageUrl.replace(/'/g, "%27") + "')";
 
-    document.getElementById("detail-title").textContent = media.title;
-    document.getElementById("detail-type").textContent =
-        media.type === "serie" ? "سریال" : "فیلم";
+            showDetail();
+        };
 
-    document.getElementById("detail-meta").textContent =
-        (media.year ? media.year + "  ·  " : "") +
-        (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : "");
+        preload.onerror = function () {
+            if (loadId !== detailLoadId) return;
 
-    document.getElementById("detail-description").textContent =
-        media.description || "توضیحی برای این عنوان ثبت نشده است.";
+            backdrop.style.backgroundImage =
+                "linear-gradient(135deg, #242424, #080808)";
 
-    if (imageUrl) {
-        backdrop.style.backgroundImage =
-            "url('" + imageUrl.replace(/'/g, "%27") + "')";
-    } else {
-        backdrop.style.backgroundImage =
-            "linear-gradient(135deg, #242424, #080808)";
+            showDetail();
+        };
+
+        preload.src = imageUrl;
     }
 
-    detail.className = "detail-screen";
-    document.getElementById("detail-back").focus();
-}
+    function closeDetail() {
+        detailLoadId++;
 
-  function closeDetail() {
-    document.getElementById("detail").className = "detail-screen hidden";
-    var heroButton = document.getElementById("hero-open");
-    if (heroButton) heroButton.focus();
-  }
+        document.getElementById("detail").className = "detail-screen hidden";
 
-  function showToast(message) {
-    var el = document.getElementById("toast");
-    el.textContent = message;
-    el.className = "toast show";
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.className = "toast"; }, 2200);
-  }
+        var heroButton = document.getElementById("hero-open");
 
-  function refreshFocusables() {
-    focusables = [];
-    var nodes = document.querySelectorAll(".nav-item, .media-card, .primary-btn, .back-btn");
-    for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i].offsetWidth && nodes[i].offsetHeight) focusables.push(nodes[i]);
+        if (heroButton) heroButton.focus();
     }
-  }
 
-  function moveFocus(key) {
-    var current = document.activeElement;
-    if (!current || focusables.indexOf(current) < 0) {
-      if (focusables.length) focusables[0].focus();
-      return;
-    }
-    var rect = current.getBoundingClientRect();
-    var best = null;
-    var bestScore = Infinity;
-    for (var i = 0; i < focusables.length; i++) {
-      var candidate = focusables[i];
-      if (candidate === current) continue;
-      var r = candidate.getBoundingClientRect();
-      var dx = (r.left + r.width / 2) - (rect.left + rect.width / 2);
-      var dy = (r.top + r.height / 2) - (rect.top + rect.height / 2);
-      var valid = (key === "left" && dx < -5) || (key === "right" && dx > 5) ||
-                  (key === "up" && dy < -5) || (key === "down" && dy > 5);
-      if (!valid) continue;
-      var primary = (key === "left" || key === "right") ? Math.abs(dx) : Math.abs(dy);
-      var secondary = (key === "left" || key === "right") ? Math.abs(dy) : Math.abs(dx);
-      var score = primary + secondary * 2.4;
-      if (score < bestScore) { bestScore = score; best = candidate; }
-    }
-    if (best) {
-      best.focus();
-      best.scrollIntoView({block:"nearest", inline:"nearest"});
-    }
-  }
+    function showToast(message) {
+        var el = document.getElementById("toast");
 
-  function handleKey(event) {
-    var key = event.key;
-    var code = event.keyCode;
-    if (key === "ArrowLeft" || code === 37) { event.preventDefault(); moveFocus("left"); }
-    else if (key === "ArrowRight" || code === 39) { event.preventDefault(); moveFocus("right"); }
-    else if (key === "ArrowUp" || code === 38) { event.preventDefault(); moveFocus("up"); }
-    else if (key === "ArrowDown" || code === 40) { event.preventDefault(); moveFocus("down"); }
-    else if (key === "Escape" || key === "Backspace" || code === 10009 || code === 461) {
-      if (document.getElementById("detail").className.indexOf("hidden") < 0) {
-        event.preventDefault(); closeDetail();
-      }
-    } else if (key === "Enter" || code === 13) {
-      if (document.activeElement && document.activeElement.click) document.activeElement.click();
+        el.textContent = message;
+        el.className = "toast show";
+
+        if (toastTimer) clearTimeout(toastTimer);
+
+        toastTimer = setTimeout(function () {
+            el.className = "toast";
+        }, 2200);
     }
-  }
 
-  document.addEventListener("keydown", handleKey, false);
-  document.getElementById("hero-open").addEventListener("click", function () {
-    if (activeMedia) openDetail(activeMedia);
-    else showToast("هنوز عنوانی برای نمایش وجود ندارد.");
-  });
-  document.getElementById("detail-back").addEventListener("click", closeDetail);
+    function refreshFocusables() {
+        focusables = [];
 
-  var nav = document.querySelectorAll(".nav-item");
-  for (var n = 0; n < nav.length; n++) {
-    nav[n].addEventListener("click", function () {
-      var target = this.getAttribute("data-action");
-      var map = {home:"hero", movies:"movies-row", series:"series-row", anime:"anime-row"};
-      var el = document.getElementById(map[target] || "hero");
-      if (el) el.scrollIntoView({behavior:"smooth", block:"start"});
-      for (var j = 0; j < nav.length; j++) nav[j].className = "nav-item";
-      this.className = "nav-item focused";
+        var nodes = document.querySelectorAll(
+            ".nav-item, .media-card, .primary-btn, .back-btn"
+        );
+
+        for (var i = 0; i < nodes.length; i++) {
+            if (nodes[i].offsetWidth && nodes[i].offsetHeight) {
+                focusables.push(nodes[i]);
+            }
+        }
+    }
+
+    function moveFocus(key) {
+        var current = document.activeElement;
+
+        if (!current || focusables.indexOf(current) < 0) {
+            if (focusables.length) focusables[0].focus();
+            return;
+        }
+
+        var rect = current.getBoundingClientRect();
+        var best = null;
+        var bestScore = Infinity;
+
+        for (var i = 0; i < focusables.length; i++) {
+            var candidate = focusables[i];
+
+            if (candidate === current) continue;
+
+            var r = candidate.getBoundingClientRect();
+
+            var dx = (r.left + r.width / 2) - (rect.left + rect.width / 2);
+            var dy = (r.top + r.height / 2) - (rect.top + rect.height / 2);
+
+            var valid =
+                (key === "left" && dx < -5) ||
+                (key === "right" && dx > 5) ||
+                (key === "up" && dy < -5) ||
+                (key === "down" && dy > 5);
+
+            if (!valid) continue;
+
+            var primary =
+                (key === "left" || key === "right") ?
+                    Math.abs(dx) : Math.abs(dy);
+
+            var secondary =
+                (key === "left" || key === "right") ?
+                    Math.abs(dy) : Math.abs(dx);
+
+            var score = primary + secondary * 2.4;
+
+            if (score < bestScore) {
+                bestScore = score;
+                best = candidate;
+            }
+        }
+
+        if (best) {
+            best.focus();
+            best.scrollIntoView({
+                block: "nearest",
+                inline: "nearest"
+            });
+        }
+    }
+
+    function handleKey(event) {
+        var key = event.key;
+        var code = event.keyCode;
+
+        if (key === "ArrowLeft" || code === 37) {
+            event.preventDefault();
+            moveFocus("left");
+        } else if (key === "ArrowRight" || code === 39) {
+            event.preventDefault();
+            moveFocus("right");
+        } else if (key === "ArrowUp" || code === 38) {
+            event.preventDefault();
+            moveFocus("up");
+        } else if (key === "ArrowDown" || code === 40) {
+            event.preventDefault();
+            moveFocus("down");
+        } else if (
+            key === "Escape" ||
+            key === "Backspace" ||
+            code === 10009 ||
+            code === 461
+        ) {
+            if (
+                document.getElementById("detail").className.indexOf("hidden") < 0
+            ) {
+                event.preventDefault();
+                closeDetail();
+            }
+        } else if (key === "Enter" || code === 13) {
+            if (
+                document.activeElement &&
+                document.activeElement.click
+            ) {
+                document.activeElement.click();
+            }
+        }
+    }
+
+    document.addEventListener("keydown", handleKey, false);
+
+    document.getElementById("hero-open").addEventListener("click", function () {
+        if (activeMedia) {
+            openDetail(activeMedia);
+        } else {
+            showToast("هنوز عنوانی برای نمایش وجود ندارد.");
+        }
     });
-  }
 
-  window.addEventListener("load", function () {
-    refreshFocusables();
-    document.querySelector(".nav-item").focus();
-    loadRow("movies", "movie", "movies-row", "فیلم");
-    loadRow("series", "serie", "series-row", "سریال");
-    loadRow("top", "movie", "top-row", "برترین");
-    loadRow("anime", "movie", "anime-row", "انیمیشن");
-  });
+    document.getElementById("detail-back").addEventListener("click", closeDetail);
+
+    var nav = document.querySelectorAll(".nav-item");
+
+    for (var n = 0; n < nav.length; n++) {
+        nav[n].addEventListener("click", function () {
+            var target = this.getAttribute("data-action");
+
+            var map = {
+                home: "hero",
+                movies: "movies-row",
+                series: "series-row",
+                anime: "anime-row"
+            };
+
+            var el = document.getElementById(map[target] || "hero");
+
+            if (el) {
+                el.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
+            for (var j = 0; j < nav.length; j++) {
+                nav[j].className = "nav-item";
+            }
+
+            this.className = "nav-item focused";
+        });
+    }
+
+    window.addEventListener("load", function () {
+        refreshFocusables();
+
+        document.querySelector(".nav-item").focus();
+
+        loadRow("movies", "movie", "movies-row", "فیلم");
+        loadRow("series", "serie", "series-row", "سریال");
+        loadRow("top", "movie", "top-row", "برترین");
+        loadRow("anime", "movie", "anime-row", "انیمیشن");
+    });
+
 })();
