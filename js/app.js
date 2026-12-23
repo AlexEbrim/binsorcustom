@@ -582,6 +582,38 @@ function updateSelection() {
         updateSelection();
     }
 
+var playerFooterTimer = null;
+
+function showPlayerFooter() {
+    var footer = document.querySelector(".player-footer");
+
+    if (!footer || !playerOpen) return;
+
+    footer.classList.remove("hidden");
+
+    if (playerFooterTimer) {
+        clearTimeout(playerFooterTimer);
+    }
+
+    playerFooterTimer = setTimeout(function () {
+        if (playerOpen) {
+            footer.classList.add("hidden");
+        }
+    }, 5000);
+}
+
+function hidePlayerFooter() {
+    var footer = document.querySelector(".player-footer");
+
+    if (footer) {
+        footer.classList.add("hidden");
+    }
+
+    if (playerFooterTimer) {
+        clearTimeout(playerFooterTimer);
+        playerFooterTimer = null;
+    }
+}
 
 function playMedia(media) {
     if (!media || !media.sources || !media.sources.length) {
@@ -632,7 +664,7 @@ function playMedia(media) {
     document.getElementById("player-duration").textContent = "00:00";
     playerOpen = true;
     playerPlaying = false;
-
+    showPlayerFooter();
     try {
         var avPlayerElement = document.getElementById("av-player");
 
@@ -755,7 +787,7 @@ function closePlayer() {
             "[Bisnor TV] Close player: " + e.message
         );
     }
-
+hidePlayerFooter();
     document.getElementById("player-screen").style.display = "none";
 
     playerOpen = false;
@@ -794,10 +826,18 @@ function closePlayer() {
         return;
     }
 
+    if (isUp) {
+        event.preventDefault();
+        event.stopPropagation();
+        showPlayerFooter();
+        return;
+    }
+
     if (isLeft || isRight) {
         event.preventDefault();
         event.stopPropagation();
 
+        showPlayerFooter();
         seekPlayback(isRight);
         return;
     }
