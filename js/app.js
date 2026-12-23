@@ -321,7 +321,7 @@
             if (loadId !== detailLoadId) return;
 
             detail.className = "detail-screen";
-            document.getElementById("detail-back").focus();
+            document.getElementById("detail-back").focus({ preventScroll: true });
         }
 
         if (!imageUrl) {
@@ -448,50 +448,65 @@
     }
 
     function handleKey(event) {
-        var key = event.key;
-        var code = event.keyCode;
+    var key = event.key;
+    var code = event.keyCode || event.which;
 
-        if (key === "ArrowLeft" || code === 37) {
-            event.preventDefault();
-            moveFocus("left");
-        } else if (key === "ArrowRight" || code === 39) {
-            event.preventDefault();
-            moveFocus("right");
-        } else if (key === "ArrowUp" || code === 38) {
-            event.preventDefault();
-            moveFocus("up");
-        } else if (key === "ArrowDown" || code === 40) {
-            event.preventDefault();
-            moveFocus("down");
-        } else if (
-            key === "Escape" ||
-            key === "Backspace" ||
-            code === 10009 ||
-            code === 461
-        ) {
-            if (
-                document.getElementById("detail").className.indexOf("hidden") < 0
-            ) {
-                event.preventDefault();
-                closeDetail();
-            }
-        } else if (
-    key === "Enter" ||
-    key === "Accept" ||
-    key === " " ||
-    code === 13 ||
-    code === 23 ||
-    event.which === 13
-) {
-            event.preventDefault();
+    if (key === "ArrowLeft" || code === 37) {
+        event.preventDefault();
+        moveFocus("left");
+        return;
+    }
 
-            var focused = document.activeElement;
+    if (key === "ArrowRight" || code === 39) {
+        event.preventDefault();
+        moveFocus("right");
+        return;
+    }
 
-            if (focused && typeof focused.click === "function") {
-                focused.click();
-            }
+    if (key === "ArrowUp" || code === 38) {
+        event.preventDefault();
+        moveFocus("up");
+        return;
+    }
+
+    if (key === "ArrowDown" || code === 40) {
+        event.preventDefault();
+        moveFocus("down");
+        return;
+    }
+
+    if (
+        key === "Escape" ||
+        key === "Backspace" ||
+        code === 10009 ||
+        code === 461
+    ) {
+        if (document.getElementById("detail").className.indexOf("hidden") < 0) {
+            event.preventDefault();
+            closeDetail();
+        }
+        return;
+    }
+
+    if (
+        key === "Enter" ||
+        key === "Accept" ||
+        key === "Select" ||
+        code === 13 ||
+        code === 23
+    ) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (event.repeat) return;
+
+        var focused = document.activeElement;
+
+        if (focused && focused.tagName === "BUTTON") {
+            focused.click();
         }
     }
+}
 
     document.addEventListener("keydown", handleKey, false);
 
