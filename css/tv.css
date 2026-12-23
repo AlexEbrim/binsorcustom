@@ -441,3 +441,58 @@ button {
     cursor: pointer;
     font-family: inherit;
 }
+
+/* Video Player */
+
+#player-screen {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    background: #000;
+    color: #fff;
+    direction: rtl;
+}
+
+.player-header {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    padding: 25px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(180deg, rgba(0,0,0,.8), transparent);
+    font-size: 20px;
+}
+
+#player-quality {
+    color: #ffd166;
+}
+
+#player-status {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    transform: translateY(-50%);
+    text-align: center;
+    color: #fff;
+    font-size: 22px;
+}
+
+.player-footer {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    left: 0;
+    padding: 20px;
+    text-align: center;
+    color: #aaa;
+    background: linear-gradient(0deg, rgba(0,0,0,.8), transparent);
+}

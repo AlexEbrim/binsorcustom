@@ -57,6 +57,8 @@
     var heroSelected = false;
     var detailOpen = false;
     var activeMedia = null;
+    var playerOpen = false;
+var playerPlaying = false;
 var heroMedia = null;
     function firstValue(obj, keys, fallback) {
         if (!obj || typeof obj !== "object") return fallback;
@@ -111,46 +113,59 @@ var heroMedia = null;
     }
 
     function cleanMedia(raw, type) {
-        if (!raw || typeof raw !== "object") return null;
+    if (!raw || typeof raw !== "object") return null;
 
-        var title = valueText(firstValue(raw, [
-            "title", "name", "fa_title"
-        ], ""));
+    var title = valueText(firstValue(raw, [
+        "title", "name", "fa_title"
+    ], ""));
 
-        if (!title) return null;
+    if (!title) return null;
 
-        var score = parseFloat(valueText(firstValue(raw, [
-            "imdb", "imdb_rating", "rating"
-        ], 0))) || 0;
+    var score = parseFloat(valueText(firstValue(raw, [
+        "imdb", "imdb_rating", "rating"
+    ], 0))) || 0;
 
-        return {
-            id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
-            type: type,
-            title: title,
-            description: valueText(firstValue(raw, [
-                "description", "summary", "story"
-            ], "")),
-            year: valueText(firstValue(raw, [
-                "year", "release_year", "publish_year"
-            ], "")),
-            genre: valueText(firstValue(raw, [
-                "genre", "genres", "category", "categories"
-            ], "")),
-            imdb: score,
-            image: getImage(firstValue(raw, [
-                "image", "poster", "poster_url", "thumbnail"
-            ], "")),
-            cover: getImage(firstValue(raw, [
-                "cover", "cover_url"
-            ], "")),
-            backdrop: getImage(firstValue(raw, [
-                "backdrop", "backdrop_url", "backdrop_image",
-                "banner", "banner_url", "background",
-                "background_url", "landscape", "landscape_url",
-                "large_image", "big_image"
-            ], ""))
-        };
-    }
+    return {
+        id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
+
+        type: type,
+
+        title: title,
+
+        description: valueText(firstValue(raw, [
+            "description", "summary", "story"
+        ], "")),
+
+        year: valueText(firstValue(raw, [
+            "year", "release_year", "publish_year"
+        ], "")),
+
+        genre: valueText(firstValue(raw, [
+            "genre", "genres", "category", "categories"
+        ], "")),
+
+        imdb: score,
+
+        image: getImage(firstValue(raw, [
+            "image", "poster", "poster_url", "thumbnail"
+        ], "")),
+
+        cover: getImage(firstValue(raw, [
+            "cover", "cover_url"
+        ], "")),
+
+        backdrop: getImage(firstValue(raw, [
+            "backdrop", "backdrop_url", "backdrop_image",
+            "banner", "banner_url", "background",
+            "background_url", "landscape", "landscape_url",
+            "large_image", "big_image"
+        ], "")),
+
+        sources: Object.prototype.toString.call(raw.sources) === "[object Array]"
+            ? raw.sources
+            : []
+    };
+}
 
     function extractArray(data) {
         if (Object.prototype.toString.call(data) === "[object Array]") {
@@ -483,6 +498,123 @@ var heroMedia = null;
         updateSelection();
     }
 
+    function playMedia(media) {
+    if (!media || !media.sources || !media.sources.length) {
+        alert("لینک پخش برای این عنوان موجود نیست.");
+        return;
+    }
+
+    var selectedSource = null;
+    var selectedQuality = -1;
+
+    for (var i = 0; i < media.sources.length; i++) {
+        var source = media.sources[i];
+
+        if (!source.url) continue;
+
+        var quality = parseInt(source.quality, 10);
+
+        if (isNaN(quality)) continue;
+
+        if (quality > selectedQuality) {
+            selectedQuality = quality;
+            selectedSource = source;
+        }
+    }
+
+    if (!selectedSource) {
+        alert("کیفیت قابل پخش پیدا نشد.");
+        return;
+    }
+
+    if (!window.webapis || !webapis.avplay) {
+        alert("AVPlay در این دستگاه در دسترس نیست.");
+        return;
+    }
+
+    var playerScreen = document.getElementById("player-screen");
+
+    playerScreen.style.display = "block";
+
+    document.getElementById("player-title").textContent = media.title;
+    document.getElementById("player-quality").textContent = selectedSource.quality;
+    document.getElementById("player-status").textContent = "در حال اتصال به سرور پخش...";
+
+    playerOpen = true;
+    playerPlaying = false;
+
+    try {
+        webapis.avplay.open(selectedSource.url);
+
+        webapis.avplay.setDisplayRect(
+            0,
+            0,
+            window.innerWidth,
+            window.innerHeight
+        );
+
+        webapis.avplay.setListener({
+            onbufferingstart: function () {
+                document.getElementById("player-status").textContent =
+                    "در حال بارگذاری ویدئو...";
+            },
+
+            onbufferingcomplete: function () {
+                document.getElementById("player-status").textContent = "";
+            },
+
+            onstreamcompleted: function () {
+                closePlayer();
+            },
+
+            onerror: function (error) {
+                document.getElementById("player-status").textContent =
+                    "خطا در پخش ویدئو: " + error;
+            }
+        });
+
+        webapis.avplay.prepareAsync(
+            function () {
+                document.getElementById("player-status").textContent = "";
+
+                webapis.avplay.play();
+                playerPlaying = true;
+            },
+            function (error) {
+                document.getElementById("player-status").textContent =
+                    "آماده‌سازی ویدئو ناموفق بود.";
+                console.log("[Bisnor TV] AVPlay error: " + error);
+            }
+        );
+
+    } catch (e) {
+        document.getElementById("player-status").textContent =
+            "خطا در راه‌اندازی پخش.";
+
+        console.log("[Bisnor TV] Player error: " + e.message);
+    }
+}
+
+function closePlayer() {
+    try {
+        if (window.webapis && webapis.avplay) {
+            var state = webapis.avplay.getState();
+
+            if (state !== "NONE") {
+                webapis.avplay.stop();
+                webapis.avplay.close();
+            }
+        }
+    } catch (e) {
+        console.log("[Bisnor TV] Close player: " + e.message);
+    }
+
+    document.getElementById("player-screen").style.display = "none";
+
+    playerOpen = false;
+    playerPlaying = false;
+}
+
     function handleRemote(event) {
         var key = event.key || "";
         var code = event.keyCode || event.which || 0;
@@ -505,7 +637,12 @@ var heroMedia = null;
                      code === 461 ||
                      code === 27 ||
                      code === 8;
-
+        if (playerOpen) {
+            event.preventDefault();
+            event.stopPropagation();
+            closePlayer();
+            return;
+        }
         if (isBack) {
             if (detailOpen) {
                 event.preventDefault();
@@ -575,7 +712,9 @@ var heroMedia = null;
             return;
         }
     }
-
+document.getElementById("play-button").addEventListener("click", function () {
+    playMedia(activeMedia);
+});
     heroOpen.addEventListener("click", function () {
         openDetails(heroMedia);
     });
