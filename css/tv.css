@@ -508,7 +508,13 @@ button {
     z-index: 3;
     padding: 25px 5% 30px;
     color: #fff;
-    background: linear-gradient(0deg, rgba(0,0,0,.9), transparent);
+    background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, .95) 0%,
+    rgba(0, 0, 0, .75) 35%,
+    rgba(0, 0, 0, .35) 70%,
+    transparent 100%
+);
     transform: translateY(0);
     opacity: 1;
     transition: transform 450ms ease, opacity 450ms ease;
@@ -543,15 +549,6 @@ button {
     height: 100%;
     border-radius: 10px;
     background: #e50914;
-}
-
-.player-controls-hint {
-    display: flex;
-    justify-content: center;
-    gap: 35px;
-    margin-top: 18px;
-    color: #ddd;
-    font-size: 15px;
 }
 
 #details button.active {
