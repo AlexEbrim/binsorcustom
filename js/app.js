@@ -930,6 +930,7 @@ hidePlayerFooter();
 
 
 
+
 function handleRemote(event) {
     var key = event.key || "";
     var code = event.keyCode || event.which || 0;
@@ -992,6 +993,42 @@ function handleRemote(event) {
             ? (seriesSeasons[selectedSeasonIndex].episodes || [])
             : [];
 
+        if (isOK) {
+            var focusedEpisode = episodeList.querySelector(".selector-item.focused");
+
+            if (focusedEpisode) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                var episodeItems = episodeList.querySelectorAll(".selector-item");
+                var focusedIndex = -1;
+
+                for (var i = 0; i < episodeItems.length; i++) {
+                    if (episodeItems[i] === focusedEpisode) {
+                        focusedIndex = i;
+                        break;
+                    }
+                }
+
+                var selectedEpisode = focusedIndex >= 0
+                    ? episodes[focusedIndex]
+                    : null;
+
+                if (!selectedEpisode || !selectedEpisode.sources || !selectedEpisode.sources.length) {
+                    alert("لینک پخش این قسمت موجود نیست.");
+                    return;
+                }
+
+                var episodeMedia = {
+                    title: activeMedia.title + " - " + selectedEpisode.title,
+                    sources: selectedEpisode.sources
+                };
+
+                playMedia(episodeMedia, true);
+                return;
+            }
+        }
+
         if (detailFocusArea === "seasons") {
             if (isLeft || isRight) {
                 var nextSeason = selectedSeasonIndex + (isLeft ? 1 : -1);
@@ -1052,26 +1089,6 @@ function handleRemote(event) {
 
                 event.preventDefault();
                 event.stopPropagation();
-                return;
-            }
-
-            if (isOK) {
-                event.preventDefault();
-                event.stopPropagation();
-
-                var selectedEpisode = episodes[selectedEpisodeIndex];
-
-                if (!selectedEpisode || !selectedEpisode.sources || !selectedEpisode.sources.length) {
-                    alert("لینک پخش این قسمت موجود نیست.");
-                    return;
-                }
-
-                var episodeMedia = {
-                    title: activeMedia.title + " - " + selectedEpisode.title,
-                    sources: selectedEpisode.sources
-                };
-
-                playMedia(episodeMedia, true);
                 return;
             }
         }
@@ -1180,6 +1197,7 @@ function handleRemote(event) {
         return;
     }
 }
+
 
 document.getElementById("play-button").addEventListener("click", function () {
     playMedia(activeMedia);
