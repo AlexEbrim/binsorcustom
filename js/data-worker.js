@@ -72,9 +72,11 @@ function cleanMedia(raw, type) {
         "imdb", "imdb_rating", "rating"
     ], 0))) || 0;
 
+    var mediaType = String(raw.type || type || "movie").toLowerCase();
+
     return {
         id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
-        type: type,
+        type: mediaType === "serie" ? "serie" : "movie",
         title: title,
         description: valueText(firstValue(raw, [
             "description", "summary", "story"
