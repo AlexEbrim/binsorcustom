@@ -663,10 +663,12 @@ function selectSeriesSeason(index) {
     var qualities = seriesSeasons[index].qualities || [];
 
     qualityList.innerHTML = "";
+    episodeList.innerHTML = "";
 
     if (!qualities.length) {
         qualityList.textContent = "کیفیتی برای این فصل موجود نیست.";
-        episodeList.innerHTML = "";
+        episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
+        updateSeriesFocus();
         return;
     }
 
@@ -688,6 +690,81 @@ function selectSeriesSeason(index) {
 
     selectSeriesQuality(0);
     updateSeriesFocus();
+}
+
+function selectSeriesQuality(index) {
+    if (!seriesSeasons[selectedSeasonIndex]) return;
+
+    var qualities = seriesSeasons[selectedSeasonIndex].qualities || [];
+
+    if (index < 0 || index >= qualities.length) return;
+
+    selectedQualityIndex = index;
+    selectedEpisodeIndex = 0;
+
+    var qualityItems = qualityList.querySelectorAll(".selector-item");
+
+    for (var i = 0; i < qualityItems.length; i++) {
+        qualityItems[i].classList.toggle("active", i === index);
+    }
+
+    var episodes = qualities[index].episodes || [];
+
+    episodeList.innerHTML = "";
+
+    if (!episodes.length) {
+        episodeList.textContent = "قسمتی برای این کیفیت موجود نیست.";
+        updateSeriesFocus();
+        return;
+    }
+
+    for (var j = 0; j < episodes.length; j++) {
+        (function (episodeIndex) {
+            var item = document.createElement("div");
+
+            item.className = "selector-item";
+            item.textContent = episodes[episodeIndex].title || ("قسمت " + (episodeIndex + 1));
+
+            item.addEventListener("click", function () {
+                selectedEpisodeIndex = episodeIndex;
+                detailFocusArea = "episodes";
+                updateSeriesFocus();
+            });
+
+            episodeList.appendChild(item);
+        })(j);
+    }
+
+    updateSeriesFocus();
+}
+
+function updateSeriesFocus() {
+    var seasonItems = seasonList.querySelectorAll(".selector-item");
+    var qualityItems = qualityList.querySelectorAll(".selector-item");
+    var episodeItems = episodeList.querySelectorAll(".selector-item");
+
+    for (var i = 0; i < seasonItems.length; i++) {
+        seasonItems[i].classList.toggle(
+            "focused",
+            detailFocusArea === "seasons" && i === selectedSeasonIndex
+        );
+    }
+
+    for (var j = 0; j < qualityItems.length; j++) {
+        qualityItems[j].classList.toggle(
+            "focused",
+            detailFocusArea === "qualities" && j === selectedQualityIndex
+        );
+    }
+
+    for (var k = 0; k < episodeItems.length; k++) {
+        episodeItems[k].classList.toggle(
+            "focused",
+            detailFocusArea === "episodes" && k === selectedEpisodeIndex
+        );
+    }
+
+    updateDetailsSelection();
 }
 
 function selectSeriesQuality(index) {
