@@ -78,7 +78,19 @@ try {
     var seriesSelector = document.getElementById("series-selector");
     var seasonList = document.getElementById("season-list");
     var episodeList = document.getElementById("episode-list");
+    var searchOpenButton = document.getElementById("search-open");
+var searchScreen = document.getElementById("search-screen");
+var searchForm = document.getElementById("search-form");
+var searchInput = document.getElementById("search-input");
+var searchBack = document.getElementById("search-back");
+var searchStatus = document.getElementById("search-status");
+var searchResultsContainer = document.getElementById("search-results");
 
+var searchOpen = false;
+var searchResults = [];
+var selectedSearchIndex = 0;
+var searchFocusArea = "input";
+var heroActionSelected = 0;
     var movieQualitySelector = document.getElementById("movie-quality-selector");
     var movieQualityList = document.getElementById("movie-quality-list");
     var movieSources = [];
@@ -193,7 +205,9 @@ function updateDetailsSelection() {
     return {
         id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
 
-        type: type,
+        type: String(raw.type || type || "movie").toLowerCase() === "serie"
+    ? "serie"
+    : "movie",
 
         title: title,
 
@@ -515,6 +529,181 @@ function loadRow(rowIndex) {
     });
 }
 
+function openSearch() {
+    searchOpen = true;
+    searchFocusArea = "input";
+    selectedSearchIndex = 0;
+    searchResults = [];
+
+    searchScreen.style.display = "block";
+    searchInput.value = "";
+    searchResultsContainer.innerHTML = "";
+    searchStatus.textContent = "نام فیلم یا سریال را جست‌وجو کنید.";
+
+    setTimeout(function () {
+        searchInput.focus();
+    }, 100);
+}
+
+function closeSearch() {
+    searchOpen = false;
+    searchScreen.style.display = "none";
+    searchResults = [];
+    searchResultsContainer.innerHTML = "";
+
+    updateSelection();
+}
+
+function searchMedia(query) {
+    query = String(query || "").trim();
+
+    if (!query) {
+        searchStatus.textContent = "عبارت جست‌وجو را وارد کنید.";
+        return;
+    }
+
+    searchFocusArea = "input";
+    searchResults = [];
+    selectedSearchIndex = 0;
+
+    searchResultsContainer.innerHTML = "";
+    searchStatus.textContent = "در حال جست‌وجو...";
+
+    var endpoint = "/api/search/" +
+        encodeURIComponent(query) +
+        "/" + API_KEY + "/";
+
+    fetchEndpoint(endpoint, function (error, raw) {
+        if (!searchOpen) return;
+
+        if (error) {
+            searchStatus.textContent = "جست‌وجو ناموفق بود. دوباره تلاش کنید.";
+            console.log("[Bisnor TV] Search error: " + error.message);
+            return;
+        }
+
+        var response = raw;
+
+        if (typeof response === "string") {
+            try {
+                response = JSON.parse(response);
+            } catch (e) {
+                searchStatus.textContent = "پاسخ جست‌وجو نامعتبر است.";
+                return;
+            }
+        }
+
+        var posters = response && Array.isArray(response.posters)
+            ? response.posters
+            : [];
+
+        normalizeListAsync(posters, "movie", function (list) {
+            if (!searchOpen) return;
+
+            searchResults = list;
+            renderSearchResults();
+
+            searchStatus.textContent = list.length
+                ? list.length + " نتیجه پیدا شد."
+                : "نتیجه‌ای پیدا نشد.";
+        });
+    });
+}
+
+function renderSearchResults() {
+    searchResultsContainer.innerHTML = "";
+
+    if (!searchResults.length) return;
+
+    for (var i = 0; i < searchResults.length; i++) {
+        (function (index) {
+            var media = searchResults[index];
+            var card = document.createElement("div");
+
+            card.className = "card";
+            card.setAttribute("data-index", index);
+            card.textContent = media.title;
+
+            var poster = media.image || media.cover || media.backdrop;
+
+            if (poster) {
+                card.style.backgroundImage =
+                    "linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,.05)),url('" +
+                    poster.replace(/'/g, "%27") + "')";
+            }
+
+            if (media.imdb > 0) {
+                var rating = document.createElement("div");
+
+                rating.className = "card-rating";
+                rating.textContent = "★ " + media.imdb.toFixed(1);
+
+                card.appendChild(rating);
+            }
+
+            card.addEventListener("click", function () {
+                openSearchResult(index);
+            });
+
+            searchResultsContainer.appendChild(card);
+        })(i);
+    }
+
+    updateSearchSelection();
+}
+
+function updateSearchSelection() {
+    var cards = searchResultsContainer.querySelectorAll(".card");
+
+    for (var i = 0; i < cards.length; i++) {
+        cards[i].classList.toggle(
+            "active",
+            i === selectedSearchIndex
+        );
+    }
+
+    var selectedCard = cards[selectedSearchIndex];
+
+    if (selectedCard) {
+        var cardRect = selectedCard.getBoundingClientRect();
+        var containerRect = searchScreen.getBoundingClientRect();
+
+        if (cardRect.bottom > containerRect.bottom - 30) {
+            searchScreen.scrollTop +=
+                cardRect.bottom - containerRect.bottom + 60;
+        } else if (cardRect.top < containerRect.top + 30) {
+            searchScreen.scrollTop -=
+                containerRect.top - cardRect.top + 60;
+        }
+    }
+}
+
+function openSearchResult(index) {
+    var media = searchResults[index];
+
+    if (!media) return;
+
+    closeSearch();
+
+    if (media.type === "serie") {
+        openDetails(media);
+    } else {
+        openDetails(media);
+    }
+}
+searchForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    searchMedia(searchInput.value);
+});
+
+searchBack.addEventListener("click", function () {
+    closeSearch();
+});
+
+searchOpenButton.addEventListener("click", function () {
+    openSearch();
+});
+
     function updateStatus() {
         var total = 0;
 
@@ -618,7 +807,15 @@ function updateSelection() {
         activeMedia = currentMedia();
     }
 
-    heroOpen.classList.toggle("active", heroSelected);
+    heroOpen.classList.toggle(
+    "active",
+    heroSelected && heroActionSelected === 0
+    );
+
+    searchOpenButton.classList.toggle(
+        "active",
+        heroSelected && heroActionSelected === 1
+    );
 }
 
 
@@ -1329,7 +1526,77 @@ function handleRemote(event) {
                  code === 461 ||
                  code === 27 ||
                  code === 8;
+    if (searchOpen) {
+    if (isBack) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeSearch();
+        return;
+    }
 
+    if (searchFocusArea === "input") {
+        if (isDown && searchResults.length) {
+            searchFocusArea = "results";
+            selectedSearchIndex = 0;
+            updateSearchSelection();
+
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
+        if (isOK) {
+            if (document.activeElement !== searchInput) {
+                searchInput.focus();
+            }
+
+            return;
+        }
+
+        return;
+    }
+
+    if (searchFocusArea === "results") {
+        if (isUp) {
+            searchFocusArea = "input";
+            searchInput.focus();
+
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
+        if (isLeft || isRight) {
+            var nextSearchIndex = selectedSearchIndex +
+                (isLeft ? 1 : -1);
+
+            if (
+                nextSearchIndex >= 0 &&
+                nextSearchIndex < searchResults.length
+            ) {
+                selectedSearchIndex = nextSearchIndex;
+            }
+
+            updateSearchSelection();
+
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
+        if (isOK) {
+            openSearchResult(selectedSearchIndex);
+
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+}
     if (playerOpen) {
         if (isBack) {
             event.preventDefault();
@@ -1622,6 +1889,9 @@ function handleRemote(event) {
 
     if (isLeft || isRight) {
         if (heroSelected) {
+            heroActionSelected = heroActionSelected === 0 ? 1 : 0;
+            updateSelection();
+
             event.preventDefault();
             event.stopPropagation();
             return;
@@ -1672,7 +1942,11 @@ function handleRemote(event) {
         event.stopPropagation();
 
         if (heroSelected) {
-            openDetails(heroMedia);
+            if (heroActionSelected === 0) {
+                openDetails(heroMedia);
+            } else {
+                openSearch();
+            }
         } else {
             openDetails(currentMedia());
         }

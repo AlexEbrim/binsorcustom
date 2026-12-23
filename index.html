@@ -22,6 +22,7 @@
             <div class="hero-meta" id="hero-meta">در حال دریافت پیشنهادها...</div>
             <p id="hero-description">سینما در خانه شما؛ دنیایی از فیلم و سریال</p>
             <button type="button" id="hero-open" class="primary-btn">مشاهده جزئیات</button>
+            <button type="button" id="search-open" class="primary-btn">جست‌وجو</button>
         </div>
     </section>
 
@@ -68,7 +69,25 @@
     <div id="status">در حال دریافت اطلاعات...</div>
 
 </div>
+<div id="search-screen">
+    <div class="search-content">
+        <h2>جست‌وجوی فیلم و سریال</h2>
 
+        <form id="search-form">
+            <input
+                type="text"
+                id="search-input"
+                placeholder="نام فیلم یا سریال را وارد کنید..."
+                autocomplete="off"
+            >
+            <button type="submit" class="primary-btn">جست‌وجو</button>
+            <button type="button" id="search-back" class="primary-btn">بازگشت</button>
+        </form>
+
+        <div id="search-status"></div>
+        <div id="search-results" class="cards"></div>
+    </div>
+</div>
 <div id="details">
     <div class="detail-backdrop" id="detail-backdrop"></div>
     <div class="detail-overlay"></div>
@@ -126,5 +145,6 @@
     </div>
 </div>
 </div>
+
 </body>
 </html>
