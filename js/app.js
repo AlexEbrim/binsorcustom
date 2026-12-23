@@ -208,7 +208,44 @@ function moveEpisodeSelection(direction) {
 
     return true;
 }
+function moveSelectorGridSelection(list, selectedIndex, direction) {
+    var items = list.querySelectorAll(".selector-item");
+    var currentItem = items[selectedIndex];
 
+    if (!currentItem) return false;
+
+    var currentRect = currentItem.getBoundingClientRect();
+    var currentX = currentRect.left + currentRect.width / 2;
+    var currentY = currentRect.top + currentRect.height / 2;
+
+    var bestIndex = -1;
+    var bestScore = Infinity;
+
+    for (var i = 0; i < items.length; i++) {
+        if (i === selectedIndex) continue;
+
+        var rect = items[i].getBoundingClientRect();
+        var x = rect.left + rect.width / 2;
+        var y = rect.top + rect.height / 2;
+
+        var dx = x - currentX;
+        var dy = y - currentY;
+
+        if (direction === "up" && dy >= -5) continue;
+        if (direction === "down" && dy <= 5) continue;
+
+        var primary = Math.abs(dy);
+        var secondary = Math.abs(dx);
+        var score = primary + secondary * 2;
+
+        if (score < bestScore) {
+            bestScore = score;
+            bestIndex = i;
+        }
+    }
+
+    return bestIndex;
+}
     function firstValue(obj, keys, fallback) {
         if (!obj || typeof obj !== "object") return fallback;
 
@@ -1993,79 +2030,79 @@ function handleRemote(event) {
         }
 
         if (detailFocusArea === "seasons") {
-            if (isLeft || isRight) {
-                var nextSeason = selectedSeasonIndex + (isLeft ? 1 : -1);
+    if (isLeft || isRight) {
+        var nextSeason = selectedSeasonIndex + (isLeft ? 1 : -1);
 
-                if (
-                    nextSeason >= 0 &&
-                    nextSeason < seriesSeasons.length
-                ) {
-                    selectSeriesSeason(nextSeason);
-                }
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-
-            if (isDown) {
-                if (qualities.length) {
-                    detailFocusArea = "qualities";
-                } else {
-                    detailFocusArea = "buttons";
-                    detailButtonSelected = 0;
-                }
-
-                updateSeriesFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
+        if (nextSeason >= 0 && nextSeason < seriesSeasons.length) {
+            selectSeriesSeason(nextSeason);
         }
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    if (isUp || isDown) {
+        var seasonTarget = moveSelectorGridSelection(
+            seasonList,
+            selectedSeasonIndex,
+            isUp ? "up" : "down"
+        );
+
+        if (seasonTarget >= 0) {
+            selectSeriesSeason(seasonTarget);
+        } else if (isDown && qualities.length) {
+            detailFocusArea = "qualities";
+            updateSeriesFocus();
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+}
 
         if (detailFocusArea === "qualities") {
-            if (isLeft || isRight) {
-                var nextQuality = selectedQualityIndex + (isLeft ? 1 : -1);
+    if (isLeft || isRight) {
+        var nextQuality = selectedQualityIndex + (isLeft ? 1 : -1);
 
-                if (
-                    nextQuality >= 0 &&
-                    nextQuality < qualities.length
-                ) {
-                    selectSeriesQuality(nextQuality);
-                }
-
-                updateSeriesFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-
-            if (isUp) {
-                detailFocusArea = "seasons";
-                updateSeriesFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-
-            if (isDown) {
-                if (episodes.length) {
-                    detailFocusArea = "episodes";
-                } else {
-                    detailFocusArea = "buttons";
-                    detailButtonSelected = 0;
-                }
-
-                updateSeriesFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
+        if (nextQuality >= 0 && nextQuality < qualities.length) {
+            selectSeriesQuality(nextQuality);
         }
+
+        updateSeriesFocus();
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    if (isUp || isDown) {
+        var qualityTarget = moveSelectorGridSelection(
+            qualityList,
+            selectedQualityIndex,
+            isUp ? "up" : "down"
+        );
+
+        if (qualityTarget >= 0) {
+            selectSeriesQuality(qualityTarget);
+        } else if (isUp) {
+            detailFocusArea = "seasons";
+            updateSeriesFocus();
+        } else if (isDown && episodes.length) {
+            detailFocusArea = "episodes";
+            updateSeriesFocus();
+        } else if (isDown) {
+            detailFocusArea = "buttons";
+            detailButtonSelected = 0;
+            updateSeriesFocus();
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+}
 
         if (detailFocusArea === "episodes") {
     if (isLeft || isRight) {
