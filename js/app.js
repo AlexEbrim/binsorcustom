@@ -739,7 +739,8 @@ function hidePlayerFooter() {
     }
 }
 
-function playMedia(media) {
+
+function playMedia(media, useFirstSource) {
     if (!media || !media.sources || !media.sources.length) {
         alert("لینک پخش برای این عنوان موجود نیست.");
         return;
@@ -752,6 +753,11 @@ function playMedia(media) {
         var source = media.sources[i];
 
         if (!source.url) continue;
+
+        if (useFirstSource) {
+            if (!selectedSource) selectedSource = source;
+            continue;
+        }
 
         var quality = parseInt(source.quality, 10);
 
@@ -781,14 +787,17 @@ function playMedia(media) {
     playerScreen.style.display = "block";
 
     playerTitle.textContent = media.title;
-    playerQuality.textContent = selectedSource.quality;
+    playerQuality.textContent = selectedSource.quality || selectedSource.type || "";
     playerStatus.textContent = "در حال اتصال به سرور پخش...";
     document.getElementById("player-seekbar-progress").style.width = "0%";
     document.getElementById("player-current-time").textContent = "00:00";
     document.getElementById("player-duration").textContent = "00:00";
+
     playerOpen = true;
     playerPlaying = false;
+
     showPlayerFooter();
+
     try {
         var avPlayerElement = document.getElementById("av-player");
 
@@ -896,6 +905,7 @@ function playMedia(media) {
     }
 }
 
+
 function closePlayer() {
     try {
         if (window.webapis && webapis.avplay) {
@@ -919,7 +929,8 @@ hidePlayerFooter();
 }
 
 
-    function handleRemote(event) {
+
+function handleRemote(event) {
     var key = event.key || "";
     var code = event.keyCode || event.which || 0;
 
@@ -943,156 +954,170 @@ hidePlayerFooter();
                  code === 8;
 
     if (playerOpen) {
-    if (isBack) {
-        event.preventDefault();
-        event.stopPropagation();
-        closePlayer();
-        return;
-    }
-
-    if (isUp) {
-        event.preventDefault();
-        event.stopPropagation();
-        showPlayerFooter();
-        return;
-    }
-
-    if (isLeft || isRight) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        showPlayerFooter();
-        seekPlayback(isRight);
-        return;
-    }
-
-    return;
-}
-
-if (detailOpen) {
-    if (isBack) {
-        event.preventDefault();
-        event.stopPropagation();
-        closeDetails();
-        return;
-    }
-
-    var episodes = seriesSeasons[selectedSeasonIndex]
-        ? (seriesSeasons[selectedSeasonIndex].episodes || [])
-        : [];
-
-    if (detailFocusArea === "seasons") {
-        if (isLeft || isRight) {
-            var nextSeason = selectedSeasonIndex + (isLeft ? 1 : -1);
-
-            if (nextSeason >= 0 && nextSeason < seriesSeasons.length) {
-                selectSeriesSeason(nextSeason);
-            }
-
+        if (isBack) {
             event.preventDefault();
             event.stopPropagation();
-            return;
-        }
-
-        if (isDown) {
-            if (episodes.length) {
-                detailFocusArea = "episodes";
-            } else {
-                detailFocusArea = "buttons";
-                detailButtonSelected = 0;
-            }
-
-            updateSeriesFocus();
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-    }
-
-    if (detailFocusArea === "episodes") {
-        if (isLeft || isRight) {
-            var nextEpisode = selectedEpisodeIndex + (isLeft ? 1 : -1);
-
-            if (nextEpisode >= 0 && nextEpisode < episodes.length) {
-                selectedEpisodeIndex = nextEpisode;
-            }
-
-            updateSeriesFocus();
-
-            event.preventDefault();
-            event.stopPropagation();
+            closePlayer();
             return;
         }
 
         if (isUp) {
-            detailFocusArea = "seasons";
-            updateSeriesFocus();
-
             event.preventDefault();
             event.stopPropagation();
+            showPlayerFooter();
             return;
         }
 
-        if (isDown) {
-            detailFocusArea = "buttons";
-            detailButtonSelected = 0;
-            updateSeriesFocus();
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-
-        if (isOK) {
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-    }
-
-    if (detailFocusArea === "buttons") {
         if (isLeft || isRight) {
-            detailButtonSelected = detailButtonSelected === 0 ? 1 : 0;
-            updateDetailsSelection();
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-
-        if (isUp && activeMedia && activeMedia.type === "serie") {
-            if (episodes.length) {
-                detailFocusArea = "episodes";
-            } else if (seriesSeasons.length) {
-                detailFocusArea = "seasons";
-            }
-
-            updateSeriesFocus();
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-
-        if (isOK) {
             event.preventDefault();
             event.stopPropagation();
 
-            if (detailButtonSelected === 0) {
-                playMedia(activeMedia);
-            } else {
-                closeDetails();
-            }
-
+            showPlayerFooter();
+            seekPlayback(isRight);
             return;
         }
+
+        return;
     }
 
-    event.preventDefault();
-    event.stopPropagation();
-    return;
-}
+    if (detailOpen) {
+        if (isBack) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeDetails();
+            return;
+        }
+
+        var episodes = seriesSeasons[selectedSeasonIndex]
+            ? (seriesSeasons[selectedSeasonIndex].episodes || [])
+            : [];
+
+        if (detailFocusArea === "seasons") {
+            if (isLeft || isRight) {
+                var nextSeason = selectedSeasonIndex + (isLeft ? 1 : -1);
+
+                if (nextSeason >= 0 && nextSeason < seriesSeasons.length) {
+                    selectSeriesSeason(nextSeason);
+                }
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isDown) {
+                if (episodes.length) {
+                    detailFocusArea = "episodes";
+                } else {
+                    detailFocusArea = "buttons";
+                    detailButtonSelected = 0;
+                }
+
+                updateSeriesFocus();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+        }
+
+        if (detailFocusArea === "episodes") {
+            if (isLeft || isRight) {
+                var nextEpisode = selectedEpisodeIndex + (isLeft ? 1 : -1);
+
+                if (nextEpisode >= 0 && nextEpisode < episodes.length) {
+                    selectedEpisodeIndex = nextEpisode;
+                }
+
+                updateSeriesFocus();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isUp) {
+                detailFocusArea = "seasons";
+                updateSeriesFocus();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isDown) {
+                detailFocusArea = "buttons";
+                detailButtonSelected = 0;
+                updateSeriesFocus();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isOK) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                var selectedEpisode = episodes[selectedEpisodeIndex];
+
+                if (!selectedEpisode || !selectedEpisode.sources || !selectedEpisode.sources.length) {
+                    alert("لینک پخش این قسمت موجود نیست.");
+                    return;
+                }
+
+                var episodeMedia = {
+                    title: activeMedia.title + " - " + selectedEpisode.title,
+                    sources: selectedEpisode.sources
+                };
+
+                playMedia(episodeMedia, true);
+                return;
+            }
+        }
+
+        if (detailFocusArea === "buttons") {
+            if (isLeft || isRight) {
+                detailButtonSelected = detailButtonSelected === 0 ? 1 : 0;
+                updateDetailsSelection();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isUp && activeMedia && activeMedia.type === "serie") {
+                if (episodes.length) {
+                    detailFocusArea = "episodes";
+                } else if (seriesSeasons.length) {
+                    detailFocusArea = "seasons";
+                }
+
+                updateSeriesFocus();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isOK) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                if (detailButtonSelected === 0) {
+                    playMedia(activeMedia);
+                } else {
+                    closeDetails();
+                }
+
+                return;
+            }
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
 
     if (isBack) {
         return;
@@ -1155,6 +1180,7 @@ if (detailOpen) {
         return;
     }
 }
+
 document.getElementById("play-button").addEventListener("click", function () {
     playMedia(activeMedia);
 });
