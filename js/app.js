@@ -607,7 +607,9 @@ function searchMedia(query) {
             searchResults = list;
             selectedSearchIndex = 0;
             searchFocusArea = list.length ? "results" : "input";
-
+            if (list.length) {
+                searchInput.blur();
+            }    
             renderSearchResults();
 
             searchStatus.textContent = list.length
@@ -1529,13 +1531,19 @@ function handleRemote(event) {
                  code === 461 ||
                  code === 27 ||
                  code === 8;
-    if (searchOpen) {
-    if (isBack) {
-        event.preventDefault();
-        event.stopPropagation();
-        closeSearch();
+
+    if (searchOpen && code === 65376) {
+        searchInput.blur();
+        searchMedia(searchInput.value);
         return;
-    }
+    }             
+    if (searchOpen) {
+        if (isBack) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeSearch();
+            return;
+        }
 
     if (searchFocusArea === "input") {
         if (isDown && searchResults.length) {
