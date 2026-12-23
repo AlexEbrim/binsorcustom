@@ -278,8 +278,25 @@
                     card.appendChild(rating);
                 }
 
-                card.addEventListener("click", function () {
+                card.addEventListener("click", function (event) {
+                    event.preventDefault();
                     openDetail(media);
+                });
+
+                card.addEventListener("keydown", function (event) {
+                    var code = event.keyCode || event.which;
+
+                    if (
+                        event.key === "Enter" ||
+                        event.key === "Accept" ||
+                        event.key === "Select" ||
+                        code === 13 ||
+                        code === 23
+                    ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        openDetail(media);
+                    }
                 });
 
                 row.appendChild(card);
