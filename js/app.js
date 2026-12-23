@@ -278,25 +278,8 @@
                     card.appendChild(rating);
                 }
 
-                card.addEventListener("click", function (event) {
-                    event.preventDefault();
+                card.addEventListener("click", function () {
                     openDetail(media);
-                });
-
-                card.addEventListener("keydown", function (event) {
-                    var code = event.keyCode || event.which;
-
-                    if (
-                        event.key === "Enter" ||
-                        event.key === "Accept" ||
-                        event.key === "Select" ||
-                        code === 13 ||
-                        code === 23
-                    ) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        openDetail(media);
-                    }
                 });
 
                 row.appendChild(card);
@@ -307,70 +290,35 @@
     }
 
     function openDetail(media) {
-        activeMedia = media;
+    activeMedia = media;
 
-        var detail = document.getElementById("detail");
-        var backdrop = detail.querySelector(".detail-backdrop");
+    var detail = document.getElementById("detail");
+    var backdrop = detail.querySelector(".detail-backdrop");
 
-        var imageUrl =
-            media.backdrop ||
-            media.cover ||
-            media.image ||
-            "";
+    var imageUrl = media.backdrop || media.cover || media.image || "";
 
-        var loadId = ++detailLoadId;
+    detailLoadId++;
 
-        document.getElementById("detail-title").textContent = media.title;
+    document.getElementById("detail-title").textContent = media.title;
 
-        document.getElementById("detail-type").textContent =
-            media.type === "serie" ? "سریال" : "فیلم";
+    document.getElementById("detail-type").textContent =
+        media.type === "serie" ? "سریال" : "فیلم";
 
-        document.getElementById("detail-meta").textContent =
-            (media.year ? media.year + "  ·  " : "") +
-            (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : "");
+    document.getElementById("detail-meta").textContent =
+        (media.year ? media.year + "  ·  " : "") +
+        (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : "");
 
-        document.getElementById("detail-description").textContent =
-            media.description || "توضیحی برای این عنوان ثبت نشده است.";
+    document.getElementById("detail-description").textContent =
+        media.description || "توضیحی برای این عنوان ثبت نشده است.";
 
-        detail.className = "detail-screen hidden";
+    backdrop.style.backgroundImage = imageUrl
+        ? "url('" + imageUrl.replace(/'/g, "%27") + "')"
+        : "linear-gradient(135deg, #242424, #080808)";
 
-        function showDetail() {
-            if (loadId !== detailLoadId) return;
+    detail.className = "detail-screen";
 
-            detail.className = "detail-screen";
-            document.getElementById("detail-back").focus({ preventScroll: true });
-        }
-
-        if (!imageUrl) {
-            backdrop.style.backgroundImage =
-                "linear-gradient(135deg, #242424, #080808)";
-
-            showDetail();
-            return;
-        }
-
-        var preload = new Image();
-
-        preload.onload = function () {
-            if (loadId !== detailLoadId) return;
-
-            backdrop.style.backgroundImage =
-                "url('" + imageUrl.replace(/'/g, "%27") + "')";
-
-            showDetail();
-        };
-
-        preload.onerror = function () {
-            if (loadId !== detailLoadId) return;
-
-            backdrop.style.backgroundImage =
-                "linear-gradient(135deg, #242424, #080808)";
-
-            showDetail();
-        };
-
-        preload.src = imageUrl;
-    }
+    document.getElementById("detail-back").focus();
+}
 
     function closeDetail() {
         detailLoadId++;
