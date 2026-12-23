@@ -535,24 +535,28 @@ function openSearch() {
     selectedSearchIndex = 0;
     searchResults = [];
 
+    document.getElementById("app").style.display = "none";
     searchScreen.style.display = "block";
+
     searchInput.value = "";
+    searchInput.blur();
+
     searchResultsContainer.innerHTML = "";
     searchStatus.textContent = "نام فیلم یا سریال را جست‌وجو کنید.";
-
-    setTimeout(function () {
-        searchInput.focus();
-    }, 100);
 }
+
 
 function closeSearch() {
     searchOpen = false;
     searchScreen.style.display = "none";
+    document.getElementById("app").style.display = "block";
+
     searchResults = [];
     searchResultsContainer.innerHTML = "";
 
     updateSelection();
 }
+
 
 function searchMedia(query) {
     query = String(query || "").trim();
