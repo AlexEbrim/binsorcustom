@@ -207,10 +207,11 @@ body {
     width: 100%;
     margin: 0;
     padding: 18px 5% 30px;
-    gap: 35px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
+    direction: rtl;
+    padding-left: calc(5% + 35px);
 }
 
 
@@ -239,6 +240,7 @@ body {
     transform: none;
     transition: none;
     isolation: isolate;
+    margin-left: 35px;
 }
 
 .card.active {

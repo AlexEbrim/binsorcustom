@@ -415,30 +415,46 @@ function updateDetailsSelection() {
         }
     }
 
-    function updateSelection() {
-        for (var r = 0; r < ROWS.length; r++) {
-            var container = document.getElementById(ROWS[r].listId);
-            var cards = container.querySelectorAll(".card");
+    
+function updateSelection() {
+    var app = document.getElementById("app");
 
-            for (var c = 0; c < cards.length; c++) {
-                if (!heroSelected && r === selectedRow && c === selected) {
-                    cards[c].classList.add("active");
-                } else {
-                    cards[c].classList.remove("active");
+    for (var r = 0; r < ROWS.length; r++) {
+        var container = document.getElementById(ROWS[r].listId);
+        var cards = container.querySelectorAll(".card");
+
+        for (var c = 0; c < cards.length; c++) {
+            if (!heroSelected && r === selectedRow && c === selected) {
+                cards[c].classList.add("active");
+
+                var cardLeft = cards[c].offsetLeft;
+                var cardRight = cardLeft + cards[c].offsetWidth;
+
+                var containerLeft = container.scrollLeft;
+                var containerRight = containerLeft + container.clientWidth;
+
+                if (cardLeft < containerLeft) {
+                    container.scrollLeft = cardLeft;
+                } else if (cardRight > containerRight) {
+                    container.scrollLeft = cardRight - container.clientWidth;
                 }
+            } else {
+                cards[c].classList.remove("active");
             }
         }
-
-        if (ROWS[selectedRow].key === "movies" && currentMedia()) {
-            activeMedia = currentMedia();
-        }
-
-        if (heroSelected) {
-            heroOpen.classList.add("active");
-        } else {
-            heroOpen.classList.remove("active");
-        }
     }
+
+    if (ROWS[selectedRow].key === "movies" && currentMedia()) {
+        activeMedia = currentMedia();
+    }
+
+    if (heroSelected) {
+        heroOpen.classList.add("active");
+    } else {
+        heroOpen.classList.remove("active");
+    }
+}
+
 
     function selectNearestInRow(targetRow) {
         var targetList = dataByRow[ROWS[targetRow].key];
@@ -476,6 +492,7 @@ function updateDetailsSelection() {
 
         if (!media) return;
 
+        activeMedia = media;
         detailOpen = true;
 
         detailTitle.textContent = media.title;
