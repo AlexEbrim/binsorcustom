@@ -213,20 +213,34 @@ function updateDetailsSelection() {
         return [];
     }
 
-    function normalizeList(raw, type) {
-        var source = extractArray(raw);
-        var result = [];
+    function normalizeListAsync(raw, type, done) {
+    var source = extractArray(raw);
+    var result = [];
+    var index = 0;
+    var batchSize = 15;
 
-        for (var i = 0; i < source.length; i++) {
-            var media = cleanMedia(source[i], type);
+    function processBatch() {
+        var end = Math.min(index + batchSize, source.length);
+
+        while (index < end) {
+            var media = cleanMedia(source[index], type);
 
             if (media) {
                 result.push(media);
             }
+
+            index++;
         }
 
-        return result;
+        if (index < source.length) {
+            setTimeout(processBatch, 0);
+        } else {
+            done(result);
+        }
     }
+
+    processBatch();
+}
 
     function request(url, done) {
         var xhr = new XMLHttpRequest();
@@ -338,26 +352,35 @@ function updateDetailsSelection() {
         }
     }
 
-    function renderRow(rowIndex) {
-        var config = ROWS[rowIndex];
-        var container = document.getElementById(config.listId);
-        var items = dataByRow[config.key] || [];
+    function renderRow(rowIndex, done) {
+    var config = ROWS[rowIndex];
+    var container = document.getElementById(config.listId);
+    var items = dataByRow[config.key] || [];
 
-        container.innerHTML = "";
+    var index = 0;
+    var batchSize = 8;
 
-        if (!items.length) {
-            var empty = document.createElement("div");
+    container.innerHTML = "";
 
-            empty.className = "card";
-            empty.textContent = "محتوایی دریافت نشد.";
-            empty.style.flexBasis = "260px";
-            empty.style.height = "100px";
+    if (!items.length) {
+        var empty = document.createElement("div");
 
-            container.appendChild(empty);
-            return;
-        }
+        empty.className = "card";
+        empty.textContent = "محتوایی دریافت نشد.";
+        empty.style.flexBasis = "260px";
+        empty.style.height = "100px";
 
-        for (var i = 0; i < items.length; i++) {
+        container.appendChild(empty);
+
+        if (done) done();
+        return;
+    }
+
+    function renderBatch() {
+        var end = Math.min(index + batchSize, items.length);
+
+        while (index < end) {
+            var i = index++;
             var media = items[i];
             var card = document.createElement("div");
 
@@ -384,30 +407,41 @@ function updateDetailsSelection() {
 
             container.appendChild(card);
         }
+
+        if (index < items.length) {
+            setTimeout(renderBatch, 0);
+        } else {
+            if (done) done();
+        }
     }
+
+    renderBatch();
+}
 
     function loadRow(rowIndex) {
-        var config = ROWS[rowIndex];
+    var config = ROWS[rowIndex];
 
-        fetchEndpoint(ENDPOINTS[config.key], function (error, raw) {
-            var list = error ? [] : normalizeList(raw, config.type);
-
+    fetchEndpoint(ENDPOINTS[config.key], function (error, raw) {
+        normalizeListAsync(error ? [] : raw, config.type, function (list) {
             dataByRow[config.key] = list;
 
-            renderRow(rowIndex);
+            renderRow(rowIndex, function () {
+                if (config.key === "movies" && list.length) {
+                    showBanner(list[0], false);
+                }
 
-            if (config.key === "movies" && list.length) {
-                showBanner(list[0], false);
-            }
+                if (error) {
+                    console.log(
+                        "[Bisnor TV] " + config.key + ": " + error.message
+                    );
+                }
 
-            if (error) {
-                console.log("[Bisnor TV] " + config.key + ": " + error.message);
-            }
-
-            updateSelection();
-            updateStatus();
+                updateSelection();
+                updateStatus();
+            });
         });
-    }
+    });
+}
 
     function updateStatus() {
         var total = 0;
@@ -1352,9 +1386,15 @@ document.getElementById("play-button").addEventListener("click", function () {
 
     document.body.focus();
 
-    for (var i = 0; i < ROWS.length; i++) {
-        loadRow(i);
-    }
+    (function scheduleRows(index) {
+    if (index >= ROWS.length) return;
+
+    loadRow(index);
+
+    setTimeout(function () {
+        scheduleRows(index + 1);
+    }, 200);
+})(0);
 
     updateSelection();
 
