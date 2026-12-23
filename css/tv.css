@@ -703,6 +703,8 @@ button {
 }
 
 #search-results .card.active {
-    outline: 3px solid #fff;
-    outline-offset: 4px;
+    outline: none;
+    outline-offset: 0;
+    border-color: #e50914;
+    box-shadow: 0 0 0 2px #e50914, 0 8px 25px rgba(0,0,0,.7);
 }

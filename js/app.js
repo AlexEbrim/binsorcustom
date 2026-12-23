@@ -1507,7 +1507,64 @@ hidePlayerFooter();
 }
 
 
+function moveSearchSelection(direction) {
+    var cards = searchResultsContainer.querySelectorAll(".card");
+    var currentCard = cards[selectedSearchIndex];
 
+    if (!currentCard) return false;
+
+    var currentRect = currentCard.getBoundingClientRect();
+    var currentX = currentRect.left + currentRect.width / 2;
+    var currentY = currentRect.top + currentRect.height / 2;
+
+    var bestIndex = -1;
+    var bestScore = Infinity;
+
+    for (var i = 0; i < cards.length; i++) {
+        if (i === selectedSearchIndex) continue;
+
+        var rect = cards[i].getBoundingClientRect();
+        var x = rect.left + rect.width / 2;
+        var y = rect.top + rect.height / 2;
+
+        var dx = x - currentX;
+        var dy = y - currentY;
+        var primary = 0;
+        var secondary = 0;
+
+        if (direction === "left") {
+            if (dx >= -5) continue;
+            primary = Math.abs(dx);
+            secondary = Math.abs(dy);
+        } else if (direction === "right") {
+            if (dx <= 5) continue;
+            primary = Math.abs(dx);
+            secondary = Math.abs(dy);
+        } else if (direction === "up") {
+            if (dy >= -5) continue;
+            primary = Math.abs(dy);
+            secondary = Math.abs(dx);
+        } else if (direction === "down") {
+            if (dy <= 5) continue;
+            primary = Math.abs(dy);
+            secondary = Math.abs(dx);
+        }
+
+        var score = primary + secondary * 2;
+
+        if (score < bestScore) {
+            bestScore = score;
+            bestIndex = i;
+        }
+    }
+
+    if (bestIndex === -1) return false;
+
+    selectedSearchIndex = bestIndex;
+    updateSearchSelection();
+
+    return true;
+}
 
 function handleRemote(event) {
     var key = event.key || "";
@@ -1568,45 +1625,55 @@ function handleRemote(event) {
     }
 
     if (searchFocusArea === "results") {
-        if (isUp) {
+    if (isUp) {
+        var movedUp = moveSearchSelection("up");
+
+        if (!movedUp) {
             searchFocusArea = "input";
             searchInput.focus();
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-
-        if (isLeft || isRight) {
-            var nextSearchIndex = selectedSearchIndex +
-                (isRight ? 1 : -1);
-
-            if (
-                nextSearchIndex >= 0 &&
-                nextSearchIndex < searchResults.length
-            ) {
-                selectedSearchIndex = nextSearchIndex;
-            }
-
-            updateSearchSelection();
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-
-        if (isOK) {
-            openSearchResult(selectedSearchIndex);
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
         }
 
         event.preventDefault();
         event.stopPropagation();
         return;
     }
+
+    if (isDown) {
+        moveSearchSelection("down");
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    if (isLeft) {
+        moveSearchSelection("left");
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    if (isRight) {
+        moveSearchSelection("right");
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    if (isOK) {
+        openSearchResult(selectedSearchIndex);
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+}
 }
     if (playerOpen) {
         if (isBack) {
