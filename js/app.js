@@ -158,6 +158,59 @@ function updateDetailsSelection() {
     }
 }
 
+function moveEpisodeSelection(direction) {
+    var items = episodeList.querySelectorAll(".selector-item");
+    var currentItem = items[selectedEpisodeIndex];
+
+    if (!currentItem) return false;
+
+    var currentRect = currentItem.getBoundingClientRect();
+    var currentX = currentRect.left + currentRect.width / 2;
+    var currentY = currentRect.top + currentRect.height / 2;
+
+    var bestIndex = -1;
+    var bestScore = Infinity;
+
+    for (var i = 0; i < items.length; i++) {
+        if (i === selectedEpisodeIndex) continue;
+
+        var rect = items[i].getBoundingClientRect();
+        var x = rect.left + rect.width / 2;
+        var y = rect.top + rect.height / 2;
+
+        var dx = x - currentX;
+        var dy = y - currentY;
+        var primary;
+        var secondary;
+
+        if (direction === "up") {
+            if (dy >= -5) continue;
+            primary = Math.abs(dy);
+            secondary = Math.abs(dx);
+        } else if (direction === "down") {
+            if (dy <= 5) continue;
+            primary = Math.abs(dy);
+            secondary = Math.abs(dx);
+        } else {
+            continue;
+        }
+
+        var score = primary + secondary * 2;
+
+        if (score < bestScore) {
+            bestScore = score;
+            bestIndex = i;
+        }
+    }
+
+    if (bestIndex === -1) return false;
+
+    selectedEpisodeIndex = bestIndex;
+    updateSeriesFocus();
+
+    return true;
+}
+
     function firstValue(obj, keys, fallback) {
         if (!obj || typeof obj !== "object") return fallback;
 
@@ -1906,43 +1959,50 @@ function handleRemote(event) {
         }
 
         if (detailFocusArea === "episodes") {
-            if (isLeft || isRight) {
-                var nextEpisode = selectedEpisodeIndex + (isLeft ? 1 : -1);
+    if (isLeft || isRight) {
+        var nextEpisode = selectedEpisodeIndex + (isLeft ? 1 : -1);
 
-                if (
-                    nextEpisode >= 0 &&
-                    nextEpisode < episodes.length
-                ) {
-                    selectedEpisodeIndex = nextEpisode;
-                }
-
-                updateSeriesFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-
-            if (isUp) {
-                detailFocusArea = "qualities";
-                updateSeriesFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-
-            if (isDown) {
-                detailFocusArea = "buttons";
-                detailButtonSelected = 0;
-
-                updateSeriesFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
+        if (
+            nextEpisode >= 0 &&
+            nextEpisode < episodes.length
+        ) {
+            selectedEpisodeIndex = nextEpisode;
         }
+
+        updateSeriesFocus();
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    if (isUp) {
+        var movedEpisodeUp = moveEpisodeSelection("up");
+
+        if (!movedEpisodeUp) {
+            detailFocusArea = "qualities";
+            updateSeriesFocus();
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    if (isDown) {
+        var movedEpisodeDown = moveEpisodeSelection("down");
+
+        if (!movedEpisodeDown) {
+            detailFocusArea = "buttons";
+            detailButtonSelected = 0;
+            updateSeriesFocus();
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+}
 
         if (detailFocusArea === "buttons") {
             if (isLeft || isRight) {
