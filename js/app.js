@@ -129,20 +129,16 @@ var heroMedia = null;
 
 function updateDetailsSelection() {
     var backButton = document.getElementById("back-button");
+    var isBackFocused = detailFocusArea === "buttons";
 
-    if (detailButtonSelected === 0) {
-        backButton.classList.remove("active");
-    } else {
-        backButton.classList.add("active");
-    }
+    backButton.classList.toggle("active", isBackFocused);
 
     var detailInfo = document.querySelector(".detail-info");
-
     if (!detailInfo) return;
 
     var focusedItem = detailInfo.querySelector(".selector-item.focused");
 
-    if (!focusedItem && detailButtonSelected === 1) {
+    if (!focusedItem && isBackFocused) {
         focusedItem = backButton;
     }
 
@@ -1171,7 +1167,7 @@ function updateSeriesFocus() {
 }
 
 function getMovieQualityLabel(source) {
-    if (!source) return "کیفیت نامشخص";
+    if (!source) return "تریلر";
 
     var values = [
         source.quality,
@@ -1203,7 +1199,7 @@ function getMovieQualityLabel(source) {
         }
     }
 
-    return "کیفیت نامشخص";
+    return "تریلر";
 }
 
 function loadMovieQualities(media) {
@@ -2005,60 +2001,40 @@ function handleRemote(event) {
 }
 
         if (detailFocusArea === "buttons") {
-            if (isLeft || isRight) {
-                detailButtonSelected = detailButtonSelected === 0 ? 1 : 0;
+    if (isLeft || isRight) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
 
-                updateDetailsSelection();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
+    if (isUp && activeMedia) {
+        if (activeMedia.type === "serie") {
+            if (episodes.length) {
+                detailFocusArea = "episodes";
+            } else if (qualities.length) {
+                detailFocusArea = "qualities";
+            } else if (seriesSeasons.length) {
+                detailFocusArea = "seasons";
             }
 
-            if (isUp && activeMedia) {
-                if (activeMedia.type === "serie") {
-                    if (episodes.length) {
-                        detailFocusArea = "episodes";
-                    } else if (qualities.length) {
-                        detailFocusArea = "qualities";
-                    } else if (seriesSeasons.length) {
-                        detailFocusArea = "seasons";
-                    }
-
-                    updateSeriesFocus();
-                } else if (movieSources.length) {
-                    detailFocusArea = "movie-qualities";
-                    updateMovieQualityFocus();
-                }
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-
-            if (isOK) {
-                event.preventDefault();
-                event.stopPropagation();
-
-                if (detailButtonSelected === 0) {
-                    if (activeMedia.type === "serie") {
-                        playMedia(activeMedia);
-                    } else if (movieSources[selectedMovieQualityIndex]) {
-                        playMedia(
-                            activeMedia,
-                            false,
-                            movieSources[selectedMovieQualityIndex]
-                        );
-                    } else {
-                        playMedia(activeMedia);
-                    }
-                } else {
-                    closeDetails();
-                }
-
-                return;
-            }
+            updateSeriesFocus();
+        } else if (movieSources.length) {
+            detailFocusArea = "movie-qualities";
+            updateMovieQualityFocus();
         }
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+
+    if (isOK) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeDetails();
+        return;
+    }
+}
 
         event.preventDefault();
         event.stopPropagation();

@@ -335,7 +335,7 @@ body {
     flex: 1;
     min-width: 0;
     max-height: calc(100vh - 130px);
-    padding-right: 20px;
+    padding: 15px 35px 15px 20px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
