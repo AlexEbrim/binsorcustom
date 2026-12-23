@@ -57,7 +57,7 @@
     var heroSelected = false;
     var detailOpen = false;
     var activeMedia = null;
-
+var heroMedia = null;
     function firstValue(obj, keys, fallback) {
         if (!obj || typeof obj !== "object") return fallback;
 
@@ -265,7 +265,7 @@
         if (!media) return;
 
         activeMedia = media;
-
+        heroMedia = media;    
         function update() {
             heroTitle.textContent = media.title;
 
@@ -567,7 +567,7 @@
             event.stopPropagation();
 
             if (heroSelected) {
-                openDetails(activeMedia);
+                openDetails(heroMedia);
             } else {
                 openDetails(currentMedia());
             }
@@ -577,7 +577,7 @@
     }
 
     heroOpen.addEventListener("click", function () {
-        openDetails(activeMedia);
+        openDetails(heroMedia);
     });
 
     backButton.addEventListener("click", function () {
