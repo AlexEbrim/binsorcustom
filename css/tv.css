@@ -556,3 +556,36 @@ button {
     outline-offset: 5px;
     box-shadow: 0 0 25px rgba(229, 9, 20, .8);
 }
+
+.series-selector {
+    margin-top: 20px;
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.selector-heading {
+    color: #e50914;
+    font-size: 17px;
+    font-weight: bold;
+    margin: 15px 0 10px;
+}
+
+.selector-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.selector-item {
+    padding: 9px 18px;
+    border-radius: 6px;
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    font-size: 15px;
+}
+
+.selector-item.active {
+    background: #e50914;
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}

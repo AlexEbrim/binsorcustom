@@ -36,7 +36,12 @@
     var detailGenre = document.getElementById("detail-genre");
     var detailRating = document.getElementById("detail-rating");
     var detailLabel = document.getElementById("detail-label");
+    var seriesSelector = document.getElementById("series-selector");
+    var seasonList = document.getElementById("season-list");
+    var episodeList = document.getElementById("episode-list");
 
+    var seriesSeasons = [];
+    var selectedSeasonIndex = 0;
     var hero = document.getElementById("hero");
     var heroContent = document.getElementById("hero-content");
     var heroTitle = document.getElementById("hero-title");
@@ -538,6 +543,86 @@ function updateSelection() {
         return true;
     }
 
+    function loadSeriesSeasons(media) {
+    seriesSeasons = [];
+    selectedSeasonIndex = 0;
+
+    seasonList.innerHTML = "";
+    episodeList.innerHTML = "";
+
+    seriesSelector.style.display = "block";
+    seasonList.textContent = "در حال دریافت فصل‌ها...";
+    episodeList.textContent = "ابتدا یک فصل انتخاب کنید.";
+
+    var endpoint = "/api/season/by/serie/" + media.id + "/" + API_KEY + "/";
+
+    fetchEndpoint(endpoint, function (error, raw) {
+        if (!detailOpen || activeMedia !== media) return;
+
+        if (error) {
+            seasonList.textContent = "دریافت فصل‌ها ناموفق بود.";
+            return;
+        }
+
+        seriesSeasons = extractArray(raw);
+
+        seasonList.innerHTML = "";
+
+        if (!seriesSeasons.length) {
+            seasonList.textContent = "فصلی برای این سریال پیدا نشد.";
+            return;
+        }
+
+        for (var i = 0; i < seriesSeasons.length; i++) {
+            (function (index) {
+                var season = seriesSeasons[index];
+                var item = document.createElement("div");
+
+                item.className = "selector-item";
+                item.textContent = season.title || ("فصل " + (index + 1));
+
+                item.addEventListener("click", function () {
+                    selectSeriesSeason(index);
+                });
+
+                seasonList.appendChild(item);
+            })(i);
+        }
+
+        selectSeriesSeason(0);
+    });
+}
+
+function selectSeriesSeason(index) {
+    if (index < 0 || index >= seriesSeasons.length) return;
+
+    selectedSeasonIndex = index;
+
+    var items = seasonList.querySelectorAll(".selector-item");
+
+    for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle("active", i === index);
+    }
+
+    var episodes = seriesSeasons[index].episodes || [];
+
+    episodeList.innerHTML = "";
+
+    if (!episodes.length) {
+        episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
+        return;
+    }
+
+    for (var j = 0; j < episodes.length; j++) {
+        var episodeItem = document.createElement("div");
+
+        episodeItem.className = "selector-item";
+        episodeItem.textContent = episodes[j].title || ("قسمت " + (j + 1));
+
+        episodeList.appendChild(episodeItem);
+    }
+}
+
     function openDetails(media) {
         media = media || currentMedia();
 
@@ -573,7 +658,12 @@ function updateSelection() {
             ? "url('" + backdrop.replace(/'/g, "%27") + "')"
             : "none";
 
-        details.style.display = "block";
+        if (media.type === "serie") {
+            loadSeriesSeasons(media);
+        } else {
+            seriesSelector.style.display = "none";
+            seriesSeasons = [];
+        }
     }
 
     function closeDetails() {
