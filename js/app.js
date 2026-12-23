@@ -357,6 +357,7 @@
         }
     }
 
+
 function moveFocus(key) {
     var current = document.activeElement;
     var rowIds = ["movies-row", "series-row", "top-row", "anime-row"];
@@ -369,17 +370,17 @@ function moveFocus(key) {
     function focusElement(element) {
         if (!element) return;
 
-        element.focus();
-
         var app = document.getElementById("app");
         var appRect = app.getBoundingClientRect();
-        var elementRect = element.getBoundingClientRect();
+        var rect = element.getBoundingClientRect();
 
-        if (elementRect.top < appRect.top) {
-            app.scrollTop -= appRect.top - elementRect.top;
-        } else if (elementRect.bottom > appRect.bottom) {
-            app.scrollTop += elementRect.bottom - appRect.bottom;
+        if (rect.top < appRect.top) {
+            app.scrollTop -= appRect.top - rect.top;
+        } else if (rect.bottom > appRect.bottom) {
+            app.scrollTop += rect.bottom - appRect.bottom;
         }
+
+        element.focus();
     }
 
     function focusNearestCard(cards, reference) {
@@ -408,57 +409,45 @@ function moveFocus(key) {
 
     if (current.id === "hero-open" && key === "down") {
         var firstCards = getCards("movies-row");
-
-        if (firstCards.length) {
-            focusElement(firstCards[0]);
-        }
-
+        if (firstCards.length) focusElement(firstCards[0]);
         return;
     }
 
     if (current.classList.contains("media-card")) {
-        var currentRow = current.parentNode;
-        var rowIndex = rowIds.indexOf(currentRow.id);
+        var row = current.parentNode;
+        var rowIndex = rowIds.indexOf(row.id);
 
         if (rowIndex !== -1) {
-            var cards = getCards(currentRow.id);
+            var cards = getCards(row.id);
             var cardIndex = Array.prototype.indexOf.call(cards, current);
 
             if (key === "left" || key === "right") {
-                var nextIndex = cardIndex + (key === "right" ? 1 : -1);
+                var nextIndex = cardIndex + (key === "left" ? 1 : -1);
 
                 if (cards[nextIndex]) {
                     focusElement(cards[nextIndex]);
                 }
-
                 return;
             }
 
-            if (key === "up") {
-                if (rowIndex === 0) {
-                    focusElement(document.getElementById("hero-open"));
-                } else {
-                    for (var up = rowIndex - 1; up >= 0; up--) {
-                        var upperCards = getCards(rowIds[up]);
+            if (key === "up" || key === "down") {
+                var step = key === "down" ? 1 : -1;
 
-                        if (upperCards.length) {
-                            focusNearestCard(upperCards, current);
-                            break;
-                        }
+                for (
+                    var targetRow = rowIndex + step;
+                    targetRow >= 0 && targetRow < rowIds.length;
+                    targetRow += step
+                ) {
+                    var targetCards = getCards(rowIds[targetRow]);
+
+                    if (targetCards.length) {
+                        focusNearestCard(targetCards, current);
+                        return;
                     }
                 }
 
-                return;
-            }
-
-            if (key === "down") {
-                for (var down = rowIndex + 1; down < rowIds.length; down++) {
-                    var lowerCards = getCards(rowIds[down]);
-
-                    if (lowerCards.length) {
-                        focusNearestCard(lowerCards, current);
-                        break;
-                    }
+                if (key === "up" && rowIndex === 0) {
+                    focusElement(document.getElementById("hero-open"));
                 }
 
                 return;
@@ -474,7 +463,6 @@ function moveFocus(key) {
 
     for (var i = 0; i < focusables.length; i++) {
         var candidate = focusables[i];
-
         if (candidate === current) continue;
 
         var r = candidate.getBoundingClientRect();
@@ -504,35 +492,39 @@ function moveFocus(key) {
         }
     }
 
-    if (best) {
-        focusElement(best);
-    }
+    if (best) focusElement(best);
 }
 
-    function handleKey(event) {
+
+
+function handleKey(event) {
     var key = event.key;
     var code = event.keyCode || event.which;
-     
+
     if (key === "ArrowLeft" || code === 37) {
         event.preventDefault();
+        event.stopPropagation();
         moveFocus("left");
         return;
     }
 
     if (key === "ArrowRight" || code === 39) {
         event.preventDefault();
+        event.stopPropagation();
         moveFocus("right");
         return;
     }
 
     if (key === "ArrowUp" || code === 38) {
         event.preventDefault();
+        event.stopPropagation();
         moveFocus("up");
         return;
     }
 
     if (key === "ArrowDown" || code === 40) {
         event.preventDefault();
+        event.stopPropagation();
         moveFocus("down");
         return;
     }
@@ -545,6 +537,7 @@ function moveFocus(key) {
     ) {
         if (document.getElementById("detail").className.indexOf("hidden") < 0) {
             event.preventDefault();
+            event.stopPropagation();
             closeDetail();
         }
         return;
@@ -563,33 +556,14 @@ function moveFocus(key) {
         if (event.repeat) return;
 
         var focused = document.activeElement;
+
         if (focused && focused.tagName === "BUTTON") {
-    var clickEvent = document.createEvent("MouseEvents");
-
-    clickEvent.initMouseEvent(
-        "click",
-        true,
-        true,
-        window,
-        1,
-        0,
-        0,
-        0,
-        0,
-        false,
-        false,
-        false,
-        false,
-        0,
-        null
-    );
-
-    focused.dispatchEvent(clickEvent);
-}
+            focused.click();
+        }
     }
 }
 
-    document.addEventListener("keydown", handleKey, false);
+document.addEventListener("keydown", handleKey, true);
 
     document.getElementById("hero-open").addEventListener("click", function () {
         if (activeMedia) {
