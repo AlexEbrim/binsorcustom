@@ -552,7 +552,7 @@ function normalizeListFallback(raw, type, done) {
 
             if (poster) {
                 card.style.backgroundImage =
-                    "linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,.05)),url('" +
+                    "linear-gradient(to top,rgba(0, 0, 0, 0.24),rgba(0,0,0,.05)),url('" +
                     poster.replace(/'/g, "%27") + "')";
             }
 
@@ -713,7 +713,7 @@ function renderSearchResults() {
 
             if (poster) {
                 card.style.backgroundImage =
-                    "linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,.05)),url('" +
+                    "linear-gradient(to top,rgba(0,0,0,.24),rgba(0,0,0,.05)),url('" +
                     poster.replace(/'/g, "%27") + "')";
             }
 
@@ -863,17 +863,26 @@ function startSeekHold(forward) {
     }
 
     try {
-        seekHoldDirection = direction;
-
-        seekHoldDuration = webapis.avplay.getDuration() || 0;
-
-        seekTargetTime = webapis.avplay.getCurrentTime();
-
-        if (!seekTargetTime || seekTargetTime < 0) {
-            seekTargetTime = 0;
+        // تایمر مخفی شدن Header و Footer را متوقف کن
+        if (playerFooterTimer) {
+            clearTimeout(playerFooterTimer);
+            playerFooterTimer = null;
         }
 
-        seekTargetTime += direction * 10000;
+        // Header و Footer را نمایش بده
+        var footer = document.querySelector(".player-footer");
+        var header = document.querySelector(".player-header");
+
+        if (footer) footer.classList.remove("hidden");
+        if (header) header.classList.remove("hidden");
+
+        seekHoldDirection = direction;
+        seekHoldDuration = webapis.avplay.getDuration() || 0;
+        seekTargetTime = webapis.avplay.getCurrentTime() || 0;
+
+        if (seekTargetTime < 0) seekTargetTime = 0;
+
+        seekTargetTime += direction * 20000;
 
         seekHoldTimer = setInterval(function () {
             if (!playerOpen) {
@@ -881,7 +890,7 @@ function startSeekHold(forward) {
                 return;
             }
 
-            seekTargetTime += direction * 10000;
+            seekTargetTime += direction * 20000;
 
             var duration = 0;
 
@@ -891,24 +900,16 @@ function startSeekHold(forward) {
 
             if (duration > 0) {
                 seekHoldDuration = duration;
-
-                seekTargetTime = Math.max(
-                    0,
-                    Math.min(duration, seekTargetTime)
-                );
-
+                seekTargetTime = Math.max(0, Math.min(duration, seekTargetTime));
                 updatePlayerSeekbar(seekTargetTime);
             } else {
                 document.getElementById("player-current-time").textContent =
                     formatPlayerTime(seekTargetTime);
             }
-
         }, 350);
 
-        showPlayerFooter();
-
         updatePlayerSeekbar(seekTargetTime);
-        
+
     } catch (e) {
         stopSeekHold();
         console.log("[Bisnor TV] Seek hold error: " + e.message);
@@ -917,35 +918,39 @@ function startSeekHold(forward) {
 
 function stopSeekHold() {
     if (!seekHoldTimer) return;
-    seekHoldDuration = 0;
+
     clearInterval(seekHoldTimer);
     seekHoldTimer = null;
 
     var target = seekTargetTime;
-
     seekHoldDirection = 0;
 
-    if (!playerPlaying || !window.webapis || !webapis.avplay) return;
+    if (playerPlaying && window.webapis && webapis.avplay) {
+        try {
+            var duration = webapis.avplay.getDuration();
 
-    try {
-        var duration = webapis.avplay.getDuration();
-
-        if (duration > 0) {
-            target = Math.max(0, Math.min(duration, target));
-        }
-
-        webapis.avplay.seekTo(
-            target,
-            function () {
-                console.log("[Bisnor TV] Seek completed");
-            },
-            function (error) {
-                console.log("[Bisnor TV] Seek error: " + error);
+            if (duration > 0) {
+                target = Math.max(0, Math.min(duration, target));
             }
-        );
-    } catch (e) {
-        console.log("[Bisnor TV] Seek error: " + e.message);
+
+            webapis.avplay.seekTo(
+                target,
+                function () {
+                    console.log("[Bisnor TV] Seek completed");
+                },
+                function (error) {
+                    console.log("[Bisnor TV] Seek error: " + error);
+                }
+            );
+        } catch (e) {
+            console.log("[Bisnor TV] Seek error: " + e.message);
+        }
     }
+
+    seekHoldDuration = 0;
+
+    // بعد از رها کردن دکمه، تایمر ۵ ثانیه‌ای از نو شروع شود
+    showPlayerFooter();
 }
 function updateSelection() {
     if (lastFocusedCard) {

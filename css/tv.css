@@ -424,7 +424,6 @@ body {
     }
 
     .card {
-        flex-basis: 155px;
         width: 155px;
         height: 230px;
     }
@@ -597,19 +596,23 @@ button {
 
 .selector-list {
     display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
     width: 100%;
+    margin: 0;
+    padding: 0;
 }
 
 .selector-item {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     min-width: 90px;
-    min-height: 44px;
+    min-height: 48px;
     padding: 10px 20px;
+    margin: 0 0 14px 14px;
     border-radius: 8px;
     background: rgba(255,255,255,.10);
     border: 1px solid rgba(255,255,255,.12);
