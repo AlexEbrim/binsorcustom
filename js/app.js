@@ -723,7 +723,8 @@ function selectSeriesQuality(index) {
             var item = document.createElement("div");
 
             item.className = "selector-item";
-            item.textContent = episodes[episodeIndex].title || ("قسمت " + (episodeIndex + 1));
+            item.textContent = episodes[episodeIndex].title ||
+                ("قسمت " + (episodeIndex + 1));
 
             item.addEventListener("click", function () {
                 selectedEpisodeIndex = episodeIndex;
@@ -761,142 +762,6 @@ function updateSeriesFocus() {
         episodeItems[k].classList.toggle(
             "focused",
             detailFocusArea === "episodes" && k === selectedEpisodeIndex
-        );
-    }
-
-    updateDetailsSelection();
-}
-
-function selectSeriesQuality(index) {
-    if (!seriesSeasons[selectedSeasonIndex]) return;
-
-    var qualities = seriesSeasons[selectedSeasonIndex].qualities || [];
-
-    if (index < 0 || index >= qualities.length) return;
-
-    selectedQualityIndex = index;
-    selectedEpisodeIndex = 0;
-
-    var qualityItems = qualityList.querySelectorAll(".selector-item");
-
-    for (var i = 0; i < qualityItems.length; i++) {
-        qualityItems[i].classList.toggle("active", i === index);
-    }
-
-    var episodes = qualities[index].episodes || [];
-
-    episodeList.innerHTML = "";
-
-    if (!episodes.length) {
-        episodeList.textContent = "قسمتی برای این کیفیت موجود نیست.";
-        updateSeriesFocus();
-        return;
-    }
-
-    for (var j = 0; j < episodes.length; j++) {
-        (function (episodeIndex) {
-            var item = document.createElement("div");
-
-            item.className = "selector-item";
-            item.textContent = episodes[episodeIndex].title || ("قسمت " + (episodeIndex + 1));
-
-            item.addEventListener("click", function () {
-                selectedEpisodeIndex = episodeIndex;
-                detailFocusArea = "episodes";
-                updateSeriesFocus();
-            });
-
-            episodeList.appendChild(item);
-        })(j);
-    }
-
-    updateSeriesFocus();
-}
-
-function updateSeriesFocus() {
-    var seasonItems = seasonList.querySelectorAll(".selector-item");
-    var qualityItems = qualityList.querySelectorAll(".selector-item");
-    var episodeItems = episodeList.querySelectorAll(".selector-item");
-
-    for (var i = 0; i < seasonItems.length; i++) {
-        seasonItems[i].classList.toggle(
-            "focused",
-            detailFocusArea === "seasons" && i === selectedSeasonIndex
-        );
-    }
-
-    for (var j = 0; j < qualityItems.length; j++) {
-        qualityItems[j].classList.toggle(
-            "focused",
-            detailFocusArea === "qualities" && j === selectedQualityIndex
-        );
-    }
-
-    for (var k = 0; k < episodeItems.length; k++) {
-        episodeItems[k].classList.toggle(
-            "focused",
-            detailFocusArea === "episodes" && k === selectedEpisodeIndex
-        );
-    }
-
-    updateDetailsSelection();
-}
-
-function selectSeriesSeason(index) {
-    if (index < 0 || index >= seriesSeasons.length) return;
-
-    selectedSeasonIndex = index;
-    selectedEpisodeIndex = 0;
-
-    var seasonItems = seasonList.querySelectorAll(".selector-item");
-
-    for (var i = 0; i < seasonItems.length; i++) {
-        seasonItems[i].classList.toggle("active", i === index);
-    }
-
-    var episodes = seriesSeasons[index].episodes || [];
-
-    episodeList.innerHTML = "";
-
-    if (!episodes.length) {
-        episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
-        return;
-    }
-
-    for (var j = 0; j < episodes.length; j++) {
-        var episodeItem = document.createElement("div");
-
-        episodeItem.className = "selector-item";
-        episodeItem.textContent = episodes[j].title || ("قسمت " + (j + 1));
-
-        episodeItem.addEventListener("click", (function (episodeIndex) {
-            return function () {
-                selectedEpisodeIndex = episodeIndex;
-                detailFocusArea = "episodes";
-                updateSeriesFocus();
-            };
-        })(j));
-
-        episodeList.appendChild(episodeItem);
-    }
-
-    updateSeriesFocus();
-}
-function updateSeriesFocus() {
-    var seasonItems = seasonList.querySelectorAll(".selector-item");
-    var episodeItems = episodeList.querySelectorAll(".selector-item");
-
-    for (var i = 0; i < seasonItems.length; i++) {
-        seasonItems[i].classList.toggle(
-            "focused",
-            detailFocusArea === "seasons" && i === selectedSeasonIndex
-        );
-    }
-
-    for (var j = 0; j < episodeItems.length; j++) {
-        episodeItems[j].classList.toggle(
-            "focused",
-            detailFocusArea === "episodes" && j === selectedEpisodeIndex
         );
     }
 
@@ -955,10 +820,12 @@ var playerFooterTimer = null;
 
 function showPlayerFooter() {
     var footer = document.querySelector(".player-footer");
+    var header = document.querySelector(".player-header");
 
-    if (!footer || !playerOpen) return;
+    if (!footer || !header || !playerOpen) return;
 
     footer.classList.remove("hidden");
+    header.classList.remove("hidden");
 
     if (playerFooterTimer) {
         clearTimeout(playerFooterTimer);
@@ -967,16 +834,17 @@ function showPlayerFooter() {
     playerFooterTimer = setTimeout(function () {
         if (playerOpen) {
             footer.classList.add("hidden");
+            header.classList.add("hidden");
         }
     }, 5000);
 }
 
 function hidePlayerFooter() {
     var footer = document.querySelector(".player-footer");
+    var header = document.querySelector(".player-header");
 
-    if (footer) {
-        footer.classList.add("hidden");
-    }
+    if (footer) footer.classList.add("hidden");
+    if (header) header.classList.add("hidden");
 
     if (playerFooterTimer) {
         clearTimeout(playerFooterTimer);
@@ -1032,7 +900,18 @@ function playMedia(media, useFirstSource) {
     playerScreen.style.display = "block";
 
     playerTitle.textContent = media.title;
-    playerQuality.textContent = selectedSource.quality || selectedSource.type || "";
+    var qualityText = String(selectedSource.quality || "");
+var qualityMatch = qualityText.match(/(2160|1440|1080|720|576|540|480|360)/);
+
+if (!qualityMatch && selectedSource.url) {
+    qualityMatch = String(selectedSource.url).match(
+        /(?:^|[^0-9])(2160|1440|1080|720|576|540|480|360)\s*p?(?:[^0-9]|$)/i
+    );
+}
+
+playerQuality.textContent = qualityMatch
+    ? qualityMatch[1] + "p"
+    : "کیفیت نامشخص";
     playerStatus.textContent = "در حال اتصال به سرور پخش...";
     document.getElementById("player-seekbar-progress").style.width = "0%";
     document.getElementById("player-current-time").textContent = "00:00";
