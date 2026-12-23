@@ -1,3 +1,4 @@
+
 (function () {
     "use strict";
 
@@ -53,6 +54,7 @@
 
     var selectedRow = 0;
     var selected = 0;
+    var heroSelected = false;
     var detailOpen = false;
     var activeMedia = null;
 
@@ -297,52 +299,52 @@
     }
 
     function renderRow(rowIndex) {
-    var config = ROWS[rowIndex];
-    var container = document.getElementById(config.listId);
-    var items = dataByRow[config.key] || [];
+        var config = ROWS[rowIndex];
+        var container = document.getElementById(config.listId);
+        var items = dataByRow[config.key] || [];
 
-    container.innerHTML = "";
+        container.innerHTML = "";
 
-    if (!items.length) {
-        var empty = document.createElement("div");
+        if (!items.length) {
+            var empty = document.createElement("div");
 
-        empty.className = "card";
-        empty.textContent = "محتوایی دریافت نشد.";
-        empty.style.flexBasis = "260px";
-        empty.style.height = "100px";
+            empty.className = "card";
+            empty.textContent = "محتوایی دریافت نشد.";
+            empty.style.flexBasis = "260px";
+            empty.style.height = "100px";
 
-        container.appendChild(empty);
-        return;
-    }
+            container.appendChild(empty);
+            return;
+        }
 
-    for (var i = 0; i < items.length; i++) {
-        var media = items[i];
-        var card = document.createElement("div");
+        for (var i = 0; i < items.length; i++) {
+            var media = items[i];
+            var card = document.createElement("div");
 
-        card.className = "card";
-        card.setAttribute("data-index", i);
-        card.textContent = media.title;
+            card.className = "card";
+            card.setAttribute("data-index", i);
+            card.textContent = media.title;
 
-        var poster = media.image || media.cover || media.backdrop;
+            var poster = media.image || media.cover || media.backdrop;
 
-        if (poster) {
-            card.style.backgroundImage =
+            if (poster) {
+                card.style.backgroundImage =
                     "linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,.05)),url('" +
                     poster.replace(/'/g, "%27") + "')";
+            }
+
+            if (media.imdb > 0) {
+                var rating = document.createElement("div");
+
+                rating.className = "card-rating";
+                rating.textContent = "★ " + media.imdb.toFixed(1);
+
+                card.appendChild(rating);
+            }
+
+            container.appendChild(card);
         }
-
-        if (media.imdb > 0) {
-            var rating = document.createElement("div");
-
-            rating.className = "card-rating";
-            rating.textContent = "★ " + media.imdb.toFixed(1);
-
-            card.appendChild(rating);
-        }
-
-        container.appendChild(card);
     }
-}
 
     function loadRow(rowIndex) {
         var config = ROWS[rowIndex];
@@ -388,7 +390,7 @@
             var cards = container.querySelectorAll(".card");
 
             for (var c = 0; c < cards.length; c++) {
-                if (r === selectedRow && c === selected) {
+                if (!heroSelected && r === selectedRow && c === selected) {
                     cards[c].classList.add("active");
                 } else {
                     cards[c].classList.remove("active");
@@ -398,6 +400,12 @@
 
         if (ROWS[selectedRow].key === "movies" && currentMedia()) {
             activeMedia = currentMedia();
+        }
+
+        if (heroSelected) {
+            heroOpen.classList.add("active");
+        } else {
+            heroOpen.classList.remove("active");
         }
     }
 
@@ -511,6 +519,12 @@
         if (detailOpen) return;
 
         if (isLeft || isRight) {
+            if (heroSelected) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
             var list = currentList();
             var next = selected + (isLeft ? 1 : -1);
 
@@ -526,12 +540,21 @@
         }
 
         if (isUp || isDown) {
-            var targetRow = selectedRow + (isDown ? 1 : -1);
-
-            if (targetRow >= 0 && targetRow < ROWS.length) {
-                selectNearestInRow(targetRow);
-            } else if (isUp && selectedRow === 0) {
+            if (heroSelected && isDown) {
+                heroSelected = false;
+                selectedRow = 0;
+                selected = 0;
+                updateSelection();
+            } else if (!heroSelected && isUp && selectedRow === 0) {
+                heroSelected = true;
+                updateSelection();
                 document.getElementById("app").scrollTop = 0;
+            } else if (!heroSelected) {
+                var targetRow = selectedRow + (isDown ? 1 : -1);
+
+                if (targetRow >= 0 && targetRow < ROWS.length) {
+                    selectNearestInRow(targetRow);
+                }
             }
 
             event.preventDefault();
@@ -543,7 +566,13 @@
             event.preventDefault();
             event.stopPropagation();
 
-            openDetails(currentMedia());
+            if (heroSelected) {
+                openDetails(activeMedia);
+            } else {
+                openDetails(currentMedia());
+            }
+
+            return;
         }
     }
 

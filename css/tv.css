@@ -159,9 +159,19 @@ body {
     font-weight: bold;
     box-shadow: 0 5px 20px rgba(229,9,20,.2);
 }
-
+.primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto;
+}
 /* Movie sections */
-
+.primary-btn.active {
+    outline: 3px solid #fff;
+    outline-offset: 5px;
+    box-shadow: 0 0 25px rgba(229, 9, 20, .8);
+}
 .movie-section {
     position: relative;
     width: 100%;
@@ -197,7 +207,7 @@ body {
     width: 100%;
     margin: 0;
     padding: 18px 5% 30px;
-    gap: 25px;
+    gap: 35px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -305,20 +315,20 @@ body {
     padding: 65px 8%;
     display: flex;
     align-items: center;
-    gap: 75px;
+    gap: 85px;
 }
 
 .detail-poster {
     flex: 0 0 260px;
     width: 260px;
     height: 390px;
-    margin-left: 15px;
+    margin-left: 20px;
 }
 
 .detail-info {
     flex: 1;
     min-width: 0;
-    padding-right: 15px;
+    padding-right: 20px;
 }
 
 .detail-label {
