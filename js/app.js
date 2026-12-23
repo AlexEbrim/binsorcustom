@@ -19,7 +19,35 @@
     top: "/api/movie/by/filtres/0/imdb/0/" + API_KEY + "/",
     anime: "/api/movie/by/filtres/3/created/0/" + API_KEY + "/"
   };
+function setHero(media) {
+    activeMedia = media;
 
+    var hero = document.getElementById("hero");
+    var imageUrl = media.cover || media.image || "";
+
+    hero.className = "hero fade-out";
+
+    setTimeout(function () {
+        document.getElementById("hero-title").textContent = media.title;
+        document.getElementById("hero-meta").textContent =
+            (media.year ? media.year + "  ·  " : "") +
+            (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : (media.type === "serie" ? "سریال" : "فیلم"));
+
+        document.getElementById("hero-description").textContent =
+            media.description || "برای دیدن اطلاعات بیشتر، جزئیات این عنوان را باز کنید.";
+
+        if (imageUrl) {
+            hero.style.backgroundImage =
+                "linear-gradient(90deg,#101d32,#172b47),url('" + imageUrl.replace(/'/g, "%27") + "')";
+        }
+
+        hero.className = "hero";
+
+        setTimeout(function () {
+            hero.className = "hero";
+        }, 850);
+    }, 450);
+}
   function request(url, done) {
     var xhr = new XMLHttpRequest();
     xhr.open("GET", url, true);
@@ -149,18 +177,41 @@
     refreshFocusables();
   }
 
-  function setHero(media) {
+  
+function setHero(media) {
     activeMedia = media;
-    document.getElementById("hero-title").textContent = media.title;
-    document.getElementById("hero-meta").textContent =
-      (media.year ? media.year + "  ·  " : "") +
-      (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : (media.type === "serie" ? "سریال" : "فیلم"));
-    document.getElementById("hero-description").textContent = media.description || "برای دیدن اطلاعات بیشتر، جزئیات این عنوان را باز کنید.";
-    if (media.cover) {
-      document.getElementById("hero").style.backgroundImage =
-        "linear-gradient(90deg,#101d32,#172b47),url('" + media.cover.replace(/'/g, "%27") + "')";
-    }
-  }
+
+    var hero = document.getElementById("hero");
+    var imageUrl = media.cover || media.image || "";
+
+    hero.className = "hero fade-out";
+
+    setTimeout(function () {
+        document.getElementById("hero-title").textContent = media.title;
+
+        document.getElementById("hero-meta").textContent =
+            (media.year ? media.year + "  ·  " : "") +
+            (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : (media.type === "serie" ? "سریال" : "فیلم"));
+
+        document.getElementById("hero-description").textContent =
+            media.description || "برای دیدن اطلاعات بیشتر، جزئیات این عنوان را باز کنید.";
+
+        if (imageUrl) {
+            var safeUrl = imageUrl.replace(/'/g, "%27");
+
+            hero.style.backgroundImage =
+                "linear-gradient(90deg, rgba(8,8,8,.92) 0%, rgba(8,8,8,.55) 45%, rgba(8,8,8,.08) 100%), url('" +
+                safeUrl + "')";
+        } else {
+            hero.style.backgroundImage =
+                "linear-gradient(135deg, #242424, #080808)";
+        }
+
+        hero.className = "hero";
+
+    }, 450);
+}
+
 
   function openDetail(media) {
     activeMedia = media;
