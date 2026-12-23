@@ -546,16 +546,23 @@ button {
 .seekbar-container {
     display: flex;
     align-items: center;
-    gap: 18px;
     direction: ltr;
     width: 100%;
     font-family: Arial, sans-serif;
     font-size: 16px;
 }
 
+.seekbar-container > span {
+    flex: 0 0 auto;
+    min-width: 55px;
+    text-align: center;
+}
+
 .seekbar-track {
     flex: 1;
+    min-width: 0;
     height: 6px;
+    margin: 0 18px;
     border-radius: 10px;
     overflow: hidden;
     background: rgba(255,255,255,.35);
