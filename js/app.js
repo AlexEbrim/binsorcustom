@@ -1,3 +1,31 @@
+var dataWorker = null;
+var workerJobs = {};
+var workerJobId = 0;
+
+try {
+    dataWorker = new Worker("js/data-worker.js");
+
+    dataWorker.onmessage = function (event) {
+        var message = event.data;
+        var job = workerJobs[message.id];
+
+        if (!job) return;
+
+        delete workerJobs[message.id];
+
+        if (message.error) {
+            job.done(new Error(message.error));
+        } else {
+            job.done(null, message.result);
+        }
+    };
+
+    dataWorker.onerror = function (error) {
+        console.log("[Bisnor TV] Worker error: " + error.message);
+    };
+} catch (e) {
+    console.log("[Bisnor TV] Worker unavailable: " + e.message);
+}
 
 (function () {
     "use strict";
@@ -40,6 +68,8 @@
     var seasonList = document.getElementById("season-list");
     var episodeList = document.getElementById("episode-list");
 
+
+
 var seriesSeasons = [];
 var selectedSeasonIndex = 0;
 var selectedQualityIndex = 0;
@@ -58,7 +88,7 @@ var qualityList = document.getElementById("quality-list");
         top: [],
         anime: []
     };
-
+    var lastFocusedCard = null;
     var selectedRow = 0;
     var selected = 0;
     var heroSelected = false;
@@ -243,44 +273,39 @@ function updateDetailsSelection() {
 }
 
     function request(url, done) {
-        var xhr = new XMLHttpRequest();
-        var finished = false;
+    var xhr = new XMLHttpRequest();
+    var finished = false;
 
-        function finish(error, data) {
-            if (finished) return;
-
-            finished = true;
-            done(error, data);
-        }
-
-        xhr.open("GET", url, true);
-        xhr.setRequestHeader("Accept", "application/json");
-        xhr.timeout = 14000;
-
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState !== 4) return;
-
-            if (xhr.status >= 200 && xhr.status < 300) {
-                try {
-                    finish(null, JSON.parse(xhr.responseText));
-                } catch (e) {
-                    finish(new Error("پاسخ API قابل‌خواندن نیست"));
-                }
-            } else {
-                finish(new Error("HTTP " + xhr.status));
-            }
-        };
-
-        xhr.onerror = function () {
-            finish(new Error("خطای ارتباط با سرور"));
-        };
-
-        xhr.ontimeout = function () {
-            finish(new Error("مهلت اتصال تمام شد"));
-        };
-
-        xhr.send();
+    function finish(error, data) {
+        if (finished) return;
+        finished = true;
+        done(error, data);
     }
+
+    xhr.open("GET", url, true);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.timeout = 14000;
+
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+            finish(null, xhr.responseText);
+        } else {
+            finish(new Error("HTTP " + xhr.status));
+        }
+    };
+
+    xhr.onerror = function () {
+        finish(new Error("خطای ارتباط با سرور"));
+    };
+
+    xhr.ontimeout = function () {
+        finish(new Error("مهلت اتصال تمام شد"));
+    };
+
+    xhr.send();
+}
 
     function fetchEndpoint(path, done) {
         var serverIndex = 0;
@@ -418,11 +443,11 @@ function updateDetailsSelection() {
     renderBatch();
 }
 
-    function loadRow(rowIndex) {
+function loadRow(rowIndex) {
     var config = ROWS[rowIndex];
 
     fetchEndpoint(ENDPOINTS[config.key], function (error, raw) {
-        normalizeListAsync(error ? [] : raw, config.type, function (list) {
+        normalizeListAsync(error ? "[]" : raw, config.type, function (list) {
             dataByRow[config.key] = list;
 
             renderRow(rowIndex, function () {
@@ -431,9 +456,7 @@ function updateDetailsSelection() {
                 }
 
                 if (error) {
-                    console.log(
-                        "[Bisnor TV] " + config.key + ": " + error.message
-                    );
+                    console.log("[Bisnor TV] " + config.key + ": " + error.message);
                 }
 
                 updateSelection();
@@ -512,28 +535,32 @@ function seekPlayback(forward) {
     }
 }
 function updateSelection() {
-    for (var r = 0; r < ROWS.length; r++) {
-        var container = document.getElementById(ROWS[r].listId);
-        var cards = container.querySelectorAll(".card");
+    if (lastFocusedCard) {
+        lastFocusedCard.classList.remove("active");
+        lastFocusedCard = null;
+    }
 
-        for (var c = 0; c < cards.length; c++) {
-            if (!heroSelected && r === selectedRow && c === selected) {
-                cards[c].classList.add("active");
+    if (!heroSelected) {
+        var container = document.getElementById(ROWS[selectedRow].listId);
+        var card = container.querySelector(
+            '.card[data-index="' + selected + '"]'
+        );
 
-                var cardRect = cards[c].getBoundingClientRect();
-                var containerRect = container.getBoundingClientRect();
-                var edgeSpace = container.clientWidth * 0.05;
+        if (card) {
+            card.classList.add("active");
+            lastFocusedCard = card;
 
-                var safeLeft = containerRect.left + edgeSpace;
-                var safeRight = containerRect.right - edgeSpace;
+            var cardRect = card.getBoundingClientRect();
+            var containerRect = container.getBoundingClientRect();
+            var edgeSpace = container.clientWidth * 0.05;
 
-                if (cardRect.left < safeLeft) {
-                    container.scrollLeft += cardRect.left - safeLeft;
-                } else if (cardRect.right > safeRight) {
-                    container.scrollLeft += cardRect.right - safeRight;
-                }
-            } else {
-                cards[c].classList.remove("active");
+            var safeLeft = containerRect.left + edgeSpace;
+            var safeRight = containerRect.right - edgeSpace;
+
+            if (cardRect.left < safeLeft) {
+                container.scrollLeft += cardRect.left - safeLeft;
+            } else if (cardRect.right > safeRight) {
+                container.scrollLeft += cardRect.right - safeRight;
             }
         }
     }
@@ -542,11 +569,7 @@ function updateSelection() {
         activeMedia = currentMedia();
     }
 
-    if (heroSelected) {
-        heroOpen.classList.add("active");
-    } else {
-        heroOpen.classList.remove("active");
-    }
+    heroOpen.classList.toggle("active", heroSelected);
 }
 
 
