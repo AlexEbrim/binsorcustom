@@ -505,11 +505,44 @@ button {
     bottom: 0;
     right: 0;
     left: 0;
-    z-index: 2;
-    padding: 20px;
-    text-align: center;
-    color: #aaa;
-    background: linear-gradient(0deg, rgba(0,0,0,.8), transparent);
+    z-index: 3;
+    padding: 25px 5% 30px;
+    color: #fff;
+    background: linear-gradient(0deg, rgba(0,0,0,.9), transparent);
+}
+
+.seekbar-container {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    direction: ltr;
+    width: 100%;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+}
+
+.seekbar-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(255,255,255,.35);
+}
+
+#player-seekbar-progress {
+    width: 0;
+    height: 100%;
+    border-radius: 10px;
+    background: #e50914;
+}
+
+.player-controls-hint {
+    display: flex;
+    justify-content: center;
+    gap: 35px;
+    margin-top: 18px;
+    color: #ddd;
+    font-size: 15px;
 }
 
 #details button.active {
