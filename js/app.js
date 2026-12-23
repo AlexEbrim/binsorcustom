@@ -135,6 +135,27 @@ function updateDetailsSelection() {
     } else {
         backButton.classList.add("active");
     }
+
+    var detailInfo = document.querySelector(".detail-info");
+
+    if (!detailInfo) return;
+
+    var focusedItem = detailInfo.querySelector(".selector-item.focused");
+
+    if (!focusedItem && detailButtonSelected === 1) {
+        focusedItem = backButton;
+    }
+
+    if (!focusedItem) return;
+
+    var containerRect = detailInfo.getBoundingClientRect();
+    var itemRect = focusedItem.getBoundingClientRect();
+
+    if (itemRect.top < containerRect.top) {
+        detailInfo.scrollTop -= containerRect.top - itemRect.top;
+    } else if (itemRect.bottom > containerRect.bottom) {
+        detailInfo.scrollTop += itemRect.bottom - containerRect.bottom;
+    }
 }
 
     function firstValue(obj, keys, fallback) {

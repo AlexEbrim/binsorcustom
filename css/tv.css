@@ -334,9 +334,19 @@ body {
 .detail-info {
     flex: 1;
     min-width: 0;
+    max-height: calc(100vh - 130px);
     padding-right: 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
+.detail-info::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
 .detail-label {
     color: #e50914;
     font-size: 17px;
@@ -377,8 +387,8 @@ body {
     font-size: 19px;
     line-height: 2;
     max-width: 850px;
-    max-height: 220px;
-    overflow: hidden;
+    max-height: none;
+    overflow: visible;
     margin: 0;
 }
 
@@ -405,7 +415,9 @@ body {
     .hero {
         height: 390px;
     }
-
+    .detail-info {
+    max-height: calc(100vh - 80px);
+}
     .hero h1 {
         font-size: 36px;
     }
