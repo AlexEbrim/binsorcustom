@@ -381,6 +381,7 @@ body {
 #details button {
     margin-top: 35px;
     padding: 14px 28px;
+    margin-left: 10px;
     border: 0;
     border-radius: 5px;
     color: #fff;

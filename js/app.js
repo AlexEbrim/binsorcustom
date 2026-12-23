@@ -417,8 +417,6 @@ function updateDetailsSelection() {
 
     
 function updateSelection() {
-    var app = document.getElementById("app");
-
     for (var r = 0; r < ROWS.length; r++) {
         var container = document.getElementById(ROWS[r].listId);
         var cards = container.querySelectorAll(".card");
@@ -427,16 +425,17 @@ function updateSelection() {
             if (!heroSelected && r === selectedRow && c === selected) {
                 cards[c].classList.add("active");
 
-                var cardLeft = cards[c].offsetLeft;
-                var cardRight = cardLeft + cards[c].offsetWidth;
+                var cardRect = cards[c].getBoundingClientRect();
+                var containerRect = container.getBoundingClientRect();
+                var edgeSpace = container.clientWidth * 0.05;
 
-                var containerLeft = container.scrollLeft;
-                var containerRight = containerLeft + container.clientWidth;
+                var safeLeft = containerRect.left + edgeSpace;
+                var safeRight = containerRect.right - edgeSpace;
 
-                if (cardLeft < containerLeft) {
-                    container.scrollLeft = cardLeft;
-                } else if (cardRight > containerRight) {
-                    container.scrollLeft = cardRight - container.clientWidth;
+                if (cardRect.left < safeLeft) {
+                    container.scrollLeft += cardRect.left - safeLeft;
+                } else if (cardRect.right > safeRight) {
+                    container.scrollLeft += cardRect.right - safeRight;
                 }
             } else {
                 cards[c].classList.remove("active");
