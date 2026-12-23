@@ -1,0 +1,44 @@
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d18;color:#f5f7fb;font-family:Tahoma,Arial,sans-serif}
+body{direction:rtl}
+#app{height:100vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+#app::-webkit-scrollbar{display:none}
+.topbar{height:86px;padding:0 5.2%;display:flex;align-items:center;gap:55px;background:linear-gradient(180deg,rgba(5,9,18,.98),rgba(5,9,18,.82));position:relative;z-index:3}
+.brand{direction:ltr;display:flex;align-items:center;gap:12px;font-size:25px;font-weight:bold;letter-spacing:3px;color:#fff}
+.brand-mark{width:39px;height:39px;border-radius:12px;background:linear-gradient(135deg,#29b6f6,#4263eb);display:grid;place-items:center;font-size:25px}
+.main-nav{display:flex;gap:13px;align-items:center}
+.nav-item,.primary-btn,.back-btn{border:0;color:#d6dbea;background:transparent;font:inherit;padding:12px 20px;border-radius:10px;font-size:18px}
+.nav-item.focused,.nav-item:focus,.focusable:focus,.media-card:focus{outline:3px solid #53b8ff;outline-offset:3px;background-color:rgba(55,137,255,.2)}
+.top-hint{margin-right:auto;color:#8290a9;font-size:15px}
+.hero{height:440px;margin:0 4.5%;position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(90deg,#101d32,#172b47);background-size:cover;background-position:center}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,10,20,.96) 0%,rgba(5,10,20,.78) 42%,rgba(5,10,20,.08) 100%),linear-gradient(0deg,rgba(5,10,20,.55),transparent 65%)}
+.hero-copy{position:absolute;right:5%;top:50%;transform:translateY(-50%);width:48%;max-width:680px}
+.eyebrow{color:#56baff;font-size:15px;font-weight:bold;margin-bottom:15px}
+.hero h1{font-size:42px;line-height:1.35;margin:0 0 15px}
+.hero-meta{font-size:17px;color:#b8c5d8;margin-bottom:14px}
+.hero p,.detail-content p{font-size:18px;line-height:1.9;color:#d0d8e6;max-height:90px;overflow:hidden}
+.primary-btn{margin-top:12px;background:#277be8;color:white;padding:14px 28px;font-weight:bold}
+.catalog-section{margin:27px 5.2% 34px}
+.section-heading{display:flex;align-items:center;gap:18px;margin-bottom:15px}
+.section-heading h2{font-size:23px;margin:0}
+.section-heading span{font-size:11px;letter-spacing:2px;color:#63748f;direction:ltr}
+.media-row{display:flex;gap:17px;overflow-x:auto;overflow-y:hidden;padding:7px 4px 12px;scrollbar-width:none}
+.media-row::-webkit-scrollbar{display:none}
+.media-card{flex:0 0 164px;width:164px;height:244px;border-radius:12px;overflow:hidden;position:relative;background:#172238;border:1px solid rgba(255,255,255,.07);padding:0;text-align:right;color:white;font:inherit}
+.media-card:focus{transform:scale(1.035);z-index:2}
+.media-card img{width:100%;height:100%;object-fit:cover;display:block}
+.media-card .poster-fallback{height:100%;display:flex;align-items:center;justify-content:center;padding:15px;text-align:center;color:#aab8cf;font-size:16px}
+.media-card .card-gradient{position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(4,8,15,.98),transparent)}
+.media-card .card-title{position:absolute;bottom:13px;right:12px;left:12px;font-size:14px;line-height:1.6;max-height:46px;overflow:hidden}
+.media-card .rating{position:absolute;top:10px;left:10px;border-radius:6px;padding:5px 7px;background:rgba(5,10,18,.82);font-size:12px;direction:ltr}
+.loading,.empty{color:#8e9bb0;padding:28px 8px;font-size:16px}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#17263d;color:white;border:1px solid #345071;padding:12px 22px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.toast.show{opacity:1}
+.detail-screen{position:fixed;inset:0;z-index:8;background:#080d18;overflow:hidden}
+.detail-screen.hidden{display:none}
+.detail-backdrop{position:absolute;inset:0;background:radial-gradient(ellipse at 70% 20%,#1d3b5b,#080d18 65%)}
+.detail-content{position:relative;padding:70px 8%;max-width:900px}
+.detail-content h1{font-size:42px}
+.back-btn{border:1px solid #3b506b;margin-bottom:45px}
+.detail-note{margin-top:35px;color:#8da2bf;font-size:16px}
+@media (max-height:800px){.hero{height:360px}.media-card{height:210px;flex-basis:145px;width:145px}.catalog-section{margin-top:20px;margin-bottom:24px}}
