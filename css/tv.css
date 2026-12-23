@@ -179,10 +179,8 @@ body {
 }
 
 .section-heading {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 16px;
+    margin-right: 5%;
+    margin-left: 5%;
 }
 
 .section-heading h2 {
@@ -201,14 +199,15 @@ body {
 
 .media-row {
     display: flex;
-    align-items: stretch;
-    gap: 16px;
-    padding: 12px 0 20px;
+    width: 100%;
     margin: 0;
+    padding: 12px 0 20px;
+    gap: 16px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
 }
+
 
 /* Movie cards */
 
@@ -425,6 +424,7 @@ button {
     }
 
     .catalog-section {
+    width: 100%;
     margin: 25px 0 38px;
     padding: 0;
 }
