@@ -9,7 +9,7 @@ html, body {
     min-height: 100%;
     background: #080808;
     color: #fff;
-    font-family: Tahoma, Arial, sans-serif;
+    font-family: Vazirmatn, Tahoma, Arial, sans-serif;
     direction: rtl;
 }
 
@@ -109,6 +109,7 @@ body {
     background-color: #171717;
     background-position: center 25%;
     background-size: cover;
+    transition: background-image .8s ease;
 }
 
 .hero-shade {
@@ -119,10 +120,26 @@ body {
         linear-gradient(270deg, rgba(8,8,8,.95) 0%, rgba(8,8,8,.65) 38%, rgba(8,8,8,.08) 100%);
 }
 
+.hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgba(8,8,8,0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .8s ease;
+}
+
+.hero.fade-out::after {
+    opacity: 1;
+}
+
 .hero-copy {
     position: absolute;
     right: 7%;
     top: 50%;
+    z-index: 2;
     transform: translateY(-45%);
     width: 48%;
     max-width: 720px;
@@ -175,7 +192,10 @@ body {
 
 .catalog-section {
     position: relative;
-    margin: 25px 5% 38px;
+    display: block;
+    width: 100%;
+    margin: 25px 0 38px;
+    padding: 0;
 }
 
 .section-heading {
@@ -201,13 +221,14 @@ body {
     display: flex;
     width: 100%;
     margin: 0;
-    padding: 12px 0 20px;
+    padding: 12px 5% 20px;
     gap: 16px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
+    scroll-behavior: smooth;
+    scroll-padding-inline: 5%;
 }
-
 
 /* Movie cards */
 
@@ -334,11 +355,23 @@ body {
 .detail-backdrop {
     position: absolute;
     inset: 0;
+    opacity: 0;
+    background-position: center 25%;
+    background-size: cover;
+    background-repeat: no-repeat;
+    transition: opacity .8s ease;
+}
+.detail-screen:not(.hidden) .detail-backdrop {
+    opacity: 1;
+}
+.detail-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     background:
         linear-gradient(270deg, rgba(0,0,0,.97), rgba(0,0,0,.75), rgba(0,0,0,.3)),
-        radial-gradient(ellipse at 70% 20%, #343434, #080808 70%);
+        linear-gradient(0deg, #080808 0%, transparent 80%);
 }
-
 .detail-content {
     position: relative;
     max-width: 950px;
@@ -381,29 +414,7 @@ button:focus {
 
 button {
     cursor: pointer;
-}
-
-.hero {
-    transition: background-image 0.8s ease;
-}
-
-.hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: rgba(8, 8, 8, 0);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .8s ease;
-}
-
-.hero.fade-out::after {
-    opacity: 1;
-}
-
-.hero-copy {
-    z-index: 2;
+    font-family: inherit;
 }
 
 /* Tizen 5 TV screen */
@@ -422,12 +433,6 @@ button {
         width: 155px;
         height: 230px;
     }
-
-    .catalog-section {
-    width: 100%;
-    margin: 25px 0 38px;
-    padding: 0;
-}
 
     .hero h1 {
         font-size: 36px;
