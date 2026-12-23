@@ -82,7 +82,6 @@ try {
 var searchScreen = document.getElementById("search-screen");
 var searchForm = document.getElementById("search-form");
 var searchInput = document.getElementById("search-input");
-var searchBack = document.getElementById("search-back");
 var searchStatus = document.getElementById("search-status");
 var searchResultsContainer = document.getElementById("search-results");
 
@@ -774,10 +773,6 @@ function openSearchResult(index) {
 searchForm.addEventListener("submit", function (event) {
     event.preventDefault();
     searchMedia(searchInput.value);
-});
-
-searchBack.addEventListener("click", function () {
-    closeSearch();
 });
 
 searchOpenButton.addEventListener("click", function () {
@@ -1687,6 +1682,16 @@ function handleRemote(event) {
     }             
     if (searchOpen) {
         if (isBack) {
+            var isBackspace = key === "Backspace" || code === 8;
+
+            if (
+                isBackspace &&
+                searchFocusArea === "input" &&
+                searchInput.value.length > 0
+            ) {
+                return;
+            }
+
             event.preventDefault();
             event.stopPropagation();
             closeSearch();
