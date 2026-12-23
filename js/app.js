@@ -84,7 +84,9 @@ var searchForm = document.getElementById("search-form");
 var searchInput = document.getElementById("search-input");
 var searchStatus = document.getElementById("search-status");
 var searchResultsContainer = document.getElementById("search-results");
-
+var seekHoldTimer = null;
+var seekHoldDirection = 0;
+var seekTargetTime = 0;
 var searchOpen = false;
 var searchResults = [];
 var selectedSearchIndex = 0;
@@ -843,15 +845,73 @@ function updatePlayerSeekbar(currentTime) {
     }
 }
 
-function seekPlayback(forward) {
+function startSeekHold(forward) {
+    if (!playerPlaying || !window.webapis || !webapis.avplay) return;
+
+    var direction = forward ? 1 : -1;
+
+    if (seekHoldTimer) {
+        if (seekHoldDirection === direction) return;
+        stopSeekHold();
+    }
+
+    try {
+        seekHoldDirection = direction;
+        seekTargetTime = webapis.avplay.getCurrentTime() + (direction * 10000);
+
+        seekHoldTimer = setInterval(function () {
+            if (!playerOpen || !playerPlaying) {
+                stopSeekHold();
+                return;
+            }
+
+            seekTargetTime += direction * 10000;
+
+            var duration = webapis.avplay.getDuration();
+
+            if (duration > 0) {
+                seekTargetTime = Math.max(
+                    0,
+                    Math.min(duration, seekTargetTime)
+                );
+            }
+        }, 350);
+
+        showPlayerFooter();
+    } catch (e) {
+        stopSeekHold();
+        console.log("[Bisnor TV] Seek hold error: " + e.message);
+    }
+}
+
+function stopSeekHold() {
+    if (!seekHoldTimer) return;
+
+    clearInterval(seekHoldTimer);
+    seekHoldTimer = null;
+
+    var target = seekTargetTime;
+
+    seekHoldDirection = 0;
+
     if (!playerPlaying || !window.webapis || !webapis.avplay) return;
 
     try {
-        if (forward) {
-            webapis.avplay.jumpForward(10000);
-        } else {
-            webapis.avplay.jumpBackward(10000);
+        var duration = webapis.avplay.getDuration();
+
+        if (duration > 0) {
+            target = Math.max(0, Math.min(duration, target));
         }
+
+        webapis.avplay.seekTo(
+            target,
+            function () {
+                console.log("[Bisnor TV] Seek completed");
+            },
+            function (error) {
+                console.log("[Bisnor TV] Seek error: " + error);
+            }
+        );
     } catch (e) {
         console.log("[Bisnor TV] Seek error: " + e.message);
     }
@@ -1798,8 +1858,8 @@ function handleRemote(event) {
         if (isLeft || isRight) {
             event.preventDefault();
             event.stopPropagation();
-            showPlayerFooter();
-            seekPlayback(isRight);
+
+            startSeekHold(isRight);
             return;
         }
 
@@ -2136,7 +2196,23 @@ function handleRemote(event) {
     });
 
     document.addEventListener("keydown", handleRemote, true);
+    document.addEventListener("keyup", function (event) {
+    if (!playerOpen || !seekHoldTimer) return;
 
+    var key = event.key || "";
+    var code = event.keyCode || event.which || 0;
+
+    if (
+        key === "ArrowLeft" ||
+        key === "ArrowRight" ||
+        code === 37 ||
+        code === 39
+    ) {
+        event.preventDefault();
+        event.stopPropagation();
+        stopSeekHold();
+    }
+}, true);
     document.body.focus();
 
     (function scheduleRows(index) {
