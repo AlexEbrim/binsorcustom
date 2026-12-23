@@ -18,6 +18,7 @@ try {
         } else {
             job.done(null, message.result);
         }
+
     };
 
     dataWorker.onerror = function (error) {
@@ -78,7 +79,10 @@ try {
     var seasonList = document.getElementById("season-list");
     var episodeList = document.getElementById("episode-list");
 
-
+    var movieQualitySelector = document.getElementById("movie-quality-selector");
+    var movieQualityList = document.getElementById("movie-quality-list");
+    var movieSources = [];
+    var selectedMovieQualityIndex = 0;
 
 var seriesSeasons = [];
 var selectedSeasonIndex = 0;
@@ -112,14 +116,11 @@ var playerPlaying = false;
 var heroMedia = null;
 
 function updateDetailsSelection() {
-    var playButton = document.getElementById("play-button");
     var backButton = document.getElementById("back-button");
 
     if (detailButtonSelected === 0) {
-        playButton.classList.add("active");
         backButton.classList.remove("active");
     } else {
-        playButton.classList.remove("active");
         backButton.classList.add("active");
     }
 }
@@ -663,6 +664,7 @@ function loadSeriesSeasons(media) {
     episodeList.innerHTML = "";
 
     seriesSelector.style.display = "block";
+
     seasonList.textContent = "در حال دریافت فصل‌ها...";
     qualityList.textContent = "ابتدا یک فصل انتخاب کنید.";
     episodeList.textContent = "ابتدا کیفیت را انتخاب کنید.";
@@ -677,7 +679,20 @@ function loadSeriesSeasons(media) {
             return;
         }
 
-        var rawSeasons = extractArray(raw);
+        var rawSeasons;
+
+        try {
+            var parsedSeasons = typeof raw === "string"
+                ? JSON.parse(raw || "[]")
+                : raw;
+
+            rawSeasons = extractArray(parsedSeasons);
+        } catch (e) {
+            seasonList.textContent = "پردازش اطلاعات فصل‌ها ناموفق بود.";
+            console.log("[Bisnor TV] Season JSON error: " + e.message);
+            return;
+        }
+
         var groupedSeasons = {};
 
         for (var i = 0; i < rawSeasons.length; i++) {
@@ -747,6 +762,7 @@ function loadSeriesSeasons(media) {
         }
 
         detailFocusArea = "seasons";
+
         selectSeriesSeason(0);
         updateSeriesFocus();
     });
@@ -872,48 +888,181 @@ function updateSeriesFocus() {
 
     updateDetailsSelection();
 }
-    function openDetails(media) {
-        media = media || currentMedia();
 
-        if (!media) return;
+function getMovieQualityLabel(source) {
+    if (!source) return "کیفیت نامشخص";
 
-        activeMedia = media;
-        detailOpen = true;
+    var values = [
+        source.quality,
+        source.resolution,
+        source.name,
+        source.title,
+        source.label
+    ];
 
-        detailTitle.textContent = media.title;
+    var qualityRegex = /(2160|1440|1080|720|576|540|480|360)/i;
 
-        detailDescription.textContent = media.description ||
-            "توضیحات این عنوان موجود نیست.";
+    for (var i = 0; i < values.length; i++) {
+        if (values[i] === undefined || values[i] === null) continue;
 
-        detailYear.textContent = media.year || "سال نامشخص";
-        detailGenre.textContent = media.genre || "ژانر نامشخص";
+        var match = String(values[i]).match(qualityRegex);
 
-        detailRating.textContent = media.imdb > 0
-            ? "★ IMDb " + media.imdb.toFixed(1)
-            : "IMDb نامشخص";
-
-        detailLabel.textContent = media.type === "serie"
-            ? "جزئیات سریال"
-            : "جزئیات فیلم";
-        details.style.display = "block";
-        var poster = media.image || media.cover || media.backdrop;
-        var backdrop = media.backdrop || media.cover || media.image;
-
-        detailPoster.style.backgroundImage = poster
-            ? "url('" + poster.replace(/'/g, "%27") + "')"
-            : "linear-gradient(145deg,#34394b,#171a24)";
-
-        detailBackdrop.style.backgroundImage = backdrop
-            ? "url('" + backdrop.replace(/'/g, "%27") + "')"
-            : "none";
-
-        if (media.type === "serie") {
-            loadSeriesSeasons(media);
-        } else {
-            seriesSelector.style.display = "none";
-            seriesSeasons = [];
+        if (match) {
+            return match[1] + "p";
         }
     }
+
+    if (source.url) {
+        var urlMatch = String(source.url).match(
+            /(?:^|[^0-9])(2160|1440|1080|720|576|540|480|360)\s*p?(?:[^0-9]|$)/i
+        );
+
+        if (urlMatch) {
+            return urlMatch[1] + "p";
+        }
+    }
+
+    return "کیفیت نامشخص";
+}
+
+function loadMovieQualities(media) {
+    movieSources = [];
+    selectedMovieQualityIndex = 0;
+
+    movieQualityList.innerHTML = "";
+    movieQualitySelector.style.display = "block";
+
+    if (!media || !media.sources || !media.sources.length) {
+        movieQualityList.textContent = "کیفیتی برای این فیلم موجود نیست.";
+        detailFocusArea = "buttons";
+        return;
+    }
+
+    for (var i = 0; i < media.sources.length; i++) {
+        var source = media.sources[i];
+
+        if (source && source.url) {
+            movieSources.push(source);
+        }
+    }
+
+    if (!movieSources.length) {
+        movieQualityList.textContent = "لینک پخش برای این فیلم موجود نیست.";
+        detailFocusArea = "buttons";
+        return;
+    }
+
+    var bestIndex = 0;
+    var bestQuality = -1;
+
+    for (var j = 0; j < movieSources.length; j++) {
+        var label = getMovieQualityLabel(movieSources[j]);
+        var match = label.match(/\d+/);
+        var quality = match ? parseInt(match[0], 10) : 0;
+
+        if (quality > bestQuality) {
+            bestQuality = quality;
+            bestIndex = j;
+        }
+    }
+
+    selectedMovieQualityIndex = bestIndex;
+
+    for (var k = 0; k < movieSources.length; k++) {
+        (function (index) {
+            var item = document.createElement("div");
+
+            item.className = "selector-item";
+            item.textContent = getMovieQualityLabel(movieSources[index]);
+
+            item.addEventListener("click", function () {
+                selectedMovieQualityIndex = index;
+                detailFocusArea = "movie-qualities";
+                updateMovieQualityFocus();
+            });
+
+            movieQualityList.appendChild(item);
+        })(k);
+    }
+
+    detailFocusArea = "movie-qualities";
+    updateMovieQualityFocus();
+}
+
+function updateMovieQualityFocus() {
+    var items = movieQualityList.querySelectorAll(".selector-item");
+
+    for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle(
+            "active",
+            i === selectedMovieQualityIndex
+        );
+
+        items[i].classList.toggle(
+            "focused",
+            detailFocusArea === "movie-qualities" &&
+            i === selectedMovieQualityIndex
+        );
+    }
+
+    updateDetailsSelection();
+}
+
+function openDetails(media) {
+    media = media || currentMedia();
+
+    if (!media) return;
+
+    activeMedia = media;
+    detailOpen = true;
+    detailButtonSelected = 0;
+    detailFocusArea = "buttons";
+
+    detailTitle.textContent = media.title;
+
+    detailDescription.textContent = media.description ||
+        "توضیحات این عنوان موجود نیست.";
+
+    detailYear.textContent = media.year || "سال نامشخص";
+    detailGenre.textContent = media.genre || "ژانر نامشخص";
+
+    detailRating.textContent = media.imdb > 0
+        ? "★ IMDb " + media.imdb.toFixed(1)
+        : "IMDb نامشخص";
+
+    detailLabel.textContent = media.type === "serie"
+        ? "جزئیات سریال"
+        : "جزئیات فیلم";
+
+    details.style.display = "block";
+
+    var poster = media.image || media.cover || media.backdrop;
+    var backdrop = media.backdrop || media.cover || media.image;
+
+    detailPoster.style.backgroundImage = poster
+        ? "url('" + poster.replace(/'/g, "%27") + "')"
+        : "linear-gradient(145deg,#34394b,#171a24)";
+
+    detailBackdrop.style.backgroundImage = backdrop
+        ? "url('" + backdrop.replace(/'/g, "%27") + "')"
+        : "none";
+
+    if (media.type === "serie") {
+        movieQualitySelector.style.display = "none";
+        movieSources = [];
+        seriesSelector.style.display = "block";
+
+        loadSeriesSeasons(media);
+    } else {
+        seriesSelector.style.display = "none";
+        seriesSeasons = [];
+
+        loadMovieQualities(media);
+    }
+
+    updateDetailsSelection();
+}
+
 
     function closeDetails() {
         detailOpen = false;
@@ -958,36 +1107,43 @@ function hidePlayerFooter() {
 }
 
 
-function playMedia(media, useFirstSource) {
+function playMedia(media, useFirstSource, sourceOverride) {
     if (!media || !media.sources || !media.sources.length) {
         alert("لینک پخش برای این عنوان موجود نیست.");
         return;
     }
 
-    var selectedSource = null;
+    var selectedSource = sourceOverride || null;
     var selectedQuality = -1;
 
-    for (var i = 0; i < media.sources.length; i++) {
-        var source = media.sources[i];
+    if (!selectedSource) {
+        for (var i = 0; i < media.sources.length; i++) {
+            var source = media.sources[i];
 
-        if (!source.url) continue;
+            if (!source || !source.url) continue;
 
-        if (useFirstSource) {
-            if (!selectedSource) selectedSource = source;
-            continue;
-        }
+            if (useFirstSource) {
+                if (!selectedSource) {
+                    selectedSource = source;
+                }
 
-        var quality = parseInt(source.quality, 10);
+                continue;
+            }
 
-        if (isNaN(quality)) continue;
+            var qualityLabel = getMovieQualityLabel(source);
+            var qualityMatch = qualityLabel.match(/\d+/);
+            var quality = qualityMatch
+                ? parseInt(qualityMatch[0], 10)
+                : 0;
 
-        if (quality > selectedQuality) {
-            selectedQuality = quality;
-            selectedSource = source;
+            if (!selectedSource || quality > selectedQuality) {
+                selectedQuality = quality;
+                selectedSource = source;
+            }
         }
     }
 
-    if (!selectedSource) {
+    if (!selectedSource || !selectedSource.url) {
         alert("کیفیت قابل پخش پیدا نشد.");
         return;
     }
@@ -1005,19 +1161,10 @@ function playMedia(media, useFirstSource) {
     playerScreen.style.display = "block";
 
     playerTitle.textContent = media.title;
-    var qualityText = String(selectedSource.quality || "");
-var qualityMatch = qualityText.match(/(2160|1440|1080|720|576|540|480|360)/);
+    playerQuality.textContent = getMovieQualityLabel(selectedSource);
 
-if (!qualityMatch && selectedSource.url) {
-    qualityMatch = String(selectedSource.url).match(
-        /(?:^|[^0-9])(2160|1440|1080|720|576|540|480|360)\s*p?(?:[^0-9]|$)/i
-    );
-}
-
-playerQuality.textContent = qualityMatch
-    ? qualityMatch[1] + "p"
-    : "کیفیت نامشخص";
     playerStatus.textContent = "در حال اتصال به سرور پخش...";
+
     document.getElementById("player-seekbar-progress").style.width = "0%";
     document.getElementById("player-current-time").textContent = "00:00";
     document.getElementById("player-duration").textContent = "00:00";
@@ -1222,13 +1369,67 @@ function handleRemote(event) {
         var quality = qualities[selectedQualityIndex];
         var episodes = quality ? quality.episodes || [] : [];
 
+        if (detailFocusArea === "movie-qualities") {
+            if (isLeft || isRight) {
+                var nextMovieQuality = selectedMovieQualityIndex +
+                    (isLeft ? 1 : -1);
+
+                if (
+                    nextMovieQuality >= 0 &&
+                    nextMovieQuality < movieSources.length
+                ) {
+                    selectedMovieQualityIndex = nextMovieQuality;
+                }
+
+                updateMovieQualityFocus();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isDown) {
+                detailFocusArea = "buttons";
+                detailButtonSelected = 0;
+
+                updateMovieQualityFocus();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isOK) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                if (movieSources[selectedMovieQualityIndex]) {
+                    playMedia(
+                        activeMedia,
+                        false,
+                        movieSources[selectedMovieQualityIndex]
+                    );
+                }
+
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
         if (isOK && detailFocusArea === "episodes") {
             event.preventDefault();
             event.stopPropagation();
 
             var selectedEpisode = episodes[selectedEpisodeIndex];
 
-            if (!selectedEpisode || !selectedEpisode.sources || !selectedEpisode.sources.length) {
+            if (
+                !selectedEpisode ||
+                !selectedEpisode.sources ||
+                !selectedEpisode.sources.length
+            ) {
                 alert("لینک پخش این قسمت موجود نیست.");
                 return;
             }
@@ -1246,7 +1447,10 @@ function handleRemote(event) {
             if (isLeft || isRight) {
                 var nextSeason = selectedSeasonIndex + (isLeft ? 1 : -1);
 
-                if (nextSeason >= 0 && nextSeason < seriesSeasons.length) {
+                if (
+                    nextSeason >= 0 &&
+                    nextSeason < seriesSeasons.length
+                ) {
                     selectSeriesSeason(nextSeason);
                 }
 
@@ -1264,6 +1468,7 @@ function handleRemote(event) {
                 }
 
                 updateSeriesFocus();
+
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -1274,11 +1479,15 @@ function handleRemote(event) {
             if (isLeft || isRight) {
                 var nextQuality = selectedQualityIndex + (isLeft ? 1 : -1);
 
-                if (nextQuality >= 0 && nextQuality < qualities.length) {
+                if (
+                    nextQuality >= 0 &&
+                    nextQuality < qualities.length
+                ) {
                     selectSeriesQuality(nextQuality);
                 }
 
                 updateSeriesFocus();
+
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -1287,6 +1496,7 @@ function handleRemote(event) {
             if (isUp) {
                 detailFocusArea = "seasons";
                 updateSeriesFocus();
+
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -1301,6 +1511,7 @@ function handleRemote(event) {
                 }
 
                 updateSeriesFocus();
+
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -1311,11 +1522,15 @@ function handleRemote(event) {
             if (isLeft || isRight) {
                 var nextEpisode = selectedEpisodeIndex + (isLeft ? 1 : -1);
 
-                if (nextEpisode >= 0 && nextEpisode < episodes.length) {
+                if (
+                    nextEpisode >= 0 &&
+                    nextEpisode < episodes.length
+                ) {
                     selectedEpisodeIndex = nextEpisode;
                 }
 
                 updateSeriesFocus();
+
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -1324,6 +1539,7 @@ function handleRemote(event) {
             if (isUp) {
                 detailFocusArea = "qualities";
                 updateSeriesFocus();
+
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -1332,7 +1548,9 @@ function handleRemote(event) {
             if (isDown) {
                 detailFocusArea = "buttons";
                 detailButtonSelected = 0;
+
                 updateSeriesFocus();
+
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -1342,22 +1560,30 @@ function handleRemote(event) {
         if (detailFocusArea === "buttons") {
             if (isLeft || isRight) {
                 detailButtonSelected = detailButtonSelected === 0 ? 1 : 0;
+
                 updateDetailsSelection();
+
                 event.preventDefault();
                 event.stopPropagation();
                 return;
             }
 
-            if (isUp && activeMedia && activeMedia.type === "serie") {
-                if (episodes.length) {
-                    detailFocusArea = "episodes";
-                } else if (qualities.length) {
-                    detailFocusArea = "qualities";
-                } else if (seriesSeasons.length) {
-                    detailFocusArea = "seasons";
+            if (isUp && activeMedia) {
+                if (activeMedia.type === "serie") {
+                    if (episodes.length) {
+                        detailFocusArea = "episodes";
+                    } else if (qualities.length) {
+                        detailFocusArea = "qualities";
+                    } else if (seriesSeasons.length) {
+                        detailFocusArea = "seasons";
+                    }
+
+                    updateSeriesFocus();
+                } else if (movieSources.length) {
+                    detailFocusArea = "movie-qualities";
+                    updateMovieQualityFocus();
                 }
 
-                updateSeriesFocus();
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -1368,7 +1594,17 @@ function handleRemote(event) {
                 event.stopPropagation();
 
                 if (detailButtonSelected === 0) {
-                    playMedia(activeMedia);
+                    if (activeMedia.type === "serie") {
+                        playMedia(activeMedia);
+                    } else if (movieSources[selectedMovieQualityIndex]) {
+                        playMedia(
+                            activeMedia,
+                            false,
+                            movieSources[selectedMovieQualityIndex]
+                        );
+                    } else {
+                        playMedia(activeMedia);
+                    }
                 } else {
                     closeDetails();
                 }
@@ -1400,6 +1636,7 @@ function handleRemote(event) {
 
         event.preventDefault();
         event.stopPropagation();
+
         updateSelection();
         return;
     }
@@ -1409,10 +1646,13 @@ function handleRemote(event) {
             heroSelected = false;
             selectedRow = 0;
             selected = 0;
+
             updateSelection();
         } else if (!heroSelected && isUp && selectedRow === 0) {
             heroSelected = true;
+
             updateSelection();
+
             document.getElementById("app").scrollTop = 0;
         } else if (!heroSelected) {
             var targetRow = selectedRow + (isDown ? 1 : -1);
@@ -1442,9 +1682,7 @@ function handleRemote(event) {
 }
 
 
-document.getElementById("play-button").addEventListener("click", function () {
-    playMedia(activeMedia);
-});
+
     heroOpen.addEventListener("click", function () {
         openDetails(heroMedia);
     });

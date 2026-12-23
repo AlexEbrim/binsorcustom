@@ -325,6 +325,10 @@ body {
     width: 260px;
     height: 390px;
     margin-left: 20px;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    border-radius: 8px;
 }
 
 .detail-info {
