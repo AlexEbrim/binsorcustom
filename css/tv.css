@@ -465,3 +465,26 @@ button {
         font-size: 36px;
     }
 }
+/* Manual remote selection for Tizen 5 */
+
+.media-card.remote-selected {
+    z-index: 10;
+    outline: none;
+    border-color: #fff;
+    transform: scale(1.09);
+    box-shadow: 0 10px 35px rgba(0,0,0,.8), 0 0 0 2px #e50914;
+}
+
+.nav-item.remote-selected {
+    color: #fff;
+    background: rgba(255,255,255,.13);
+    outline: 2px solid #e50914;
+    outline-offset: 2px;
+}
+
+.primary-btn.remote-selected,
+.back-btn.remote-selected {
+    outline: 3px solid #fff;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 2px #e50914;
+}

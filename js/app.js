@@ -12,12 +12,12 @@
     ];
 
     var activeMedia = null;
-    var focusables = [];
     var toastTimer = null;
     var detailLoadId = 0;
 
-    var lastFocusedElement = null;
-    var lastFocusedCard = null;
+    var selectedElement = null;
+    var previousElement = null;
+    var detailIsOpen = false;
 
     var ENDPOINTS = {
         movies: "/api/movie/by/filtres/0/created/0/" + API_KEY + "/",
@@ -25,6 +25,13 @@
         top: "/api/movie/by/filtres/0/imdb/0/" + API_KEY + "/",
         anime: "/api/movie/by/filtres/3/created/0/" + API_KEY + "/"
     };
+
+    var ROW_IDS = [
+        "movies-row",
+        "series-row",
+        "top-row",
+        "anime-row"
+    ];
 
     function setHero(media) {
         activeMedia = media;
@@ -39,11 +46,13 @@
 
             document.getElementById("hero-meta").textContent =
                 (media.year ? media.year + "  ·  " : "") +
-                (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) :
-                    (media.type === "serie" ? "سریال" : "فیلم"));
+                (media.imdb > 0
+                    ? "IMDb " + media.imdb.toFixed(1)
+                    : (media.type === "serie" ? "سریال" : "فیلم"));
 
             document.getElementById("hero-description").textContent =
-                media.description || "برای دیدن اطلاعات بیشتر، جزئیات این عنوان را باز کنید.";
+                media.description ||
+                "برای دیدن اطلاعات بیشتر، جزئیات این عنوان را باز کنید.";
 
             if (imageUrl) {
                 var safeUrl = imageUrl.replace(/'/g, "%27");
@@ -178,7 +187,11 @@
             description: String(
                 firstValue(raw, ["description", "summary", "story"], "")
             ),
-            year: firstValue(raw, ["year", "release_year", "publish_year"], ""),
+            year: firstValue(
+                raw,
+                ["year", "release_year", "publish_year"],
+                ""
+            ),
             imdb: score,
             image: String(image || ""),
             cover: String(cover || ""),
@@ -210,7 +223,7 @@
         return result;
     }
 
-    function loadRow(key, type, elementId, label) {
+    function loadRow(key, type, elementId) {
         fetchEndpoint(ENDPOINTS[key], function (err, raw) {
             var items = err ? [] : normalizeList(raw, type);
 
@@ -283,24 +296,258 @@
                 }
 
                 card.addEventListener("click", function () {
+                    selectElement(card);
                     openDetail(media);
                 });
 
                 row.appendChild(card);
             })(items[i]);
         }
+    }
 
-        refreshFocusables();
+    function selectElement(element) {
+        if (!element) return;
+
+        if (selectedElement) {
+            selectedElement.classList.remove("remote-selected");
+        }
+
+        selectedElement = element;
+        selectedElement.classList.add("remote-selected");
+
+        scrollSelectedIntoView(element);
+    }
+
+    function scrollSelectedIntoView(element) {
+        var app = document.getElementById("app");
+
+        if (!app || !element) return;
+
+        var appRect = app.getBoundingClientRect();
+        var elementRect = element.getBoundingClientRect();
+
+        if (elementRect.top < appRect.top) {
+            app.scrollTop -= appRect.top - elementRect.top + 18;
+        } else if (elementRect.bottom > appRect.bottom) {
+            app.scrollTop += elementRect.bottom - appRect.bottom + 18;
+        }
+
+        if (element.classList.contains("media-card")) {
+            var row = element.parentNode;
+            var rowRect = row.getBoundingClientRect();
+            var cardRect = element.getBoundingClientRect();
+
+            if (cardRect.left < rowRect.left) {
+                row.scrollLeft -= rowRect.left - cardRect.left + 18;
+            } else if (cardRect.right > rowRect.right) {
+                row.scrollLeft += cardRect.right - rowRect.right + 18;
+            }
+        }
+    }
+
+    function getCards(rowId) {
+        var row = document.getElementById(rowId);
+
+        return row ? row.querySelectorAll(".media-card") : [];
+    }
+
+    function getNearestCard(cards, reference) {
+        if (!cards || !cards.length || !reference) return null;
+
+        var referenceRect = reference.getBoundingClientRect();
+        var referenceX = referenceRect.left + referenceRect.width / 2;
+
+        var nearest = null;
+        var bestDistance = Infinity;
+
+        for (var i = 0; i < cards.length; i++) {
+            var rect = cards[i].getBoundingClientRect();
+            var centerX = rect.left + rect.width / 2;
+            var distance = Math.abs(centerX - referenceX);
+
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                nearest = cards[i];
+            }
+        }
+
+        return nearest;
+    }
+
+    function getRowIndex(element) {
+        if (!element || !element.parentNode) return -1;
+
+        return ROW_IDS.indexOf(element.parentNode.id);
+    }
+
+    function moveVerticalFromCard(direction) {
+        var rowIndex = getRowIndex(selectedElement);
+
+        if (rowIndex < 0) return;
+
+        var step = direction === "down" ? 1 : -1;
+
+        for (
+            var targetIndex = rowIndex + step;
+            targetIndex >= 0 && targetIndex < ROW_IDS.length;
+            targetIndex += step
+        ) {
+            var cards = getCards(ROW_IDS[targetIndex]);
+
+            if (cards.length) {
+                var nearest = getNearestCard(cards, selectedElement);
+
+                if (nearest) {
+                    selectElement(nearest);
+                }
+
+                return;
+            }
+        }
+
+        if (direction === "up" && rowIndex === 0) {
+            selectElement(document.getElementById("hero-open"));
+        }
+    }
+
+    function moveHorizontalFromCard(direction) {
+        var row = selectedElement.parentNode;
+        var cards = row.querySelectorAll(".media-card");
+        var index = Array.prototype.indexOf.call(cards, selectedElement);
+
+        // در چیدمان RTL، کارت بعدی در جهت چپ قرار دارد.
+        var nextIndex = index + (direction === "left" ? 1 : -1);
+
+        if (cards[nextIndex]) {
+            selectElement(cards[nextIndex]);
+        }
+    }
+
+    function getNavItems() {
+        return document.querySelectorAll(".nav-item");
+    }
+
+    function moveHorizontalFromNav(direction) {
+        var nav = getNavItems();
+        var index = Array.prototype.indexOf.call(nav, selectedElement);
+
+        var nextIndex = index + (direction === "left" ? 1 : -1);
+
+        if (nav[nextIndex]) {
+            selectElement(nav[nextIndex]);
+        }
+    }
+
+    function activateNav(element) {
+        if (!element) return;
+
+        var target = element.getAttribute("data-action");
+
+        var map = {
+            home: "hero",
+            movies: "movies-row",
+            series: "series-row",
+            anime: "anime-row"
+        };
+
+        var targetElement = document.getElementById(map[target] || "hero");
+
+        if (targetElement) {
+            var app = document.getElementById("app");
+            var appRect = app.getBoundingClientRect();
+            var targetRect = targetElement.getBoundingClientRect();
+
+            app.scrollTop += targetRect.top - appRect.top;
+        }
+
+        var nav = getNavItems();
+
+        for (var i = 0; i < nav.length; i++) {
+            nav[i].classList.remove("focused");
+        }
+
+        element.classList.add("focused");
+        selectElement(element);
+    }
+
+    function moveFromNav(direction) {
+        if (direction === "left" || direction === "right") {
+            moveHorizontalFromNav(direction);
+            return;
+        }
+
+        if (direction === "up") return;
+
+        var action = selectedElement.getAttribute("data-action");
+
+        if (action === "home") {
+            selectElement(document.getElementById("hero-open"));
+            return;
+        }
+
+        var rowMap = {
+            movies: "movies-row",
+            series: "series-row",
+            anime: "anime-row"
+        };
+
+        var rowId = rowMap[action];
+
+        if (rowId) {
+            var cards = getCards(rowId);
+
+            if (cards.length) {
+                selectElement(cards[0]);
+            }
+        }
+    }
+
+    function moveSelection(direction) {
+        if (!selectedElement || detailIsOpen) return;
+
+        if (selectedElement.classList.contains("nav-item")) {
+            moveFromNav(direction);
+            return;
+        }
+
+        if (selectedElement.id === "hero-open") {
+            if (direction === "down") {
+                var firstCards = getCards("movies-row");
+
+                if (firstCards.length) {
+                    selectElement(firstCards[0]);
+                }
+            } else if (direction === "up") {
+                var homeNav = document.querySelector(
+                    '.nav-item[data-action="home"]'
+                );
+
+                if (homeNav) selectElement(homeNav);
+            }
+
+            return;
+        }
+
+        if (selectedElement.classList.contains("media-card")) {
+            if (direction === "left" || direction === "right") {
+                moveHorizontalFromCard(direction);
+            } else {
+                moveVerticalFromCard(direction);
+            }
+        }
     }
 
     function openDetail(media) {
         if (!media) return;
 
+        if (!detailIsOpen) {
+            previousElement = selectedElement;
+        }
+
         activeMedia = media;
 
         var detail = document.getElementById("detail");
         var backdrop = detail.querySelector(".detail-backdrop");
-
         var imageUrl = media.backdrop || media.cover || media.image || "";
 
         detailLoadId++;
@@ -322,23 +569,33 @@
             : "linear-gradient(135deg, #242424, #080808)";
 
         detail.className = "detail-screen";
+        detailIsOpen = true;
 
-        var backButton = document.getElementById("detail-back");
-
-        lastFocusedElement = backButton;
-        backButton.focus();
+        selectElement(document.getElementById("detail-back"));
     }
 
     function closeDetail() {
+        if (!detailIsOpen) return;
+
         detailLoadId++;
 
         document.getElementById("detail").className = "detail-screen hidden";
 
-        var heroButton = document.getElementById("hero-open");
+        detailIsOpen = false;
 
-        if (heroButton) {
-            lastFocusedElement = heroButton;
-            heroButton.focus();
+        var restoreElement = previousElement;
+
+        previousElement = null;
+
+        if (
+            restoreElement &&
+            document.documentElement.contains(restoreElement)
+        ) {
+            selectElement(restoreElement);
+        } else {
+            var heroButton = document.getElementById("hero-open");
+
+            if (heroButton) selectElement(heroButton);
         }
     }
 
@@ -355,290 +612,81 @@
         }, 2200);
     }
 
-    function refreshFocusables() {
-        focusables = [];
+    function activateSelected() {
+        if (!selectedElement) return;
 
-        var nodes = document.querySelectorAll(
-            ".nav-item, .media-card, .primary-btn, .back-btn"
-        );
-
-        for (var i = 0; i < nodes.length; i++) {
-            if (nodes[i].offsetWidth && nodes[i].offsetHeight) {
-                focusables.push(nodes[i]);
-            }
-        }
-    }
-
-    function rememberFocus(event) {
-        var target = event.target;
-
-        if (!target || !target.classList) return;
-
-        if (
-            target.classList.contains("media-card") ||
-            target.classList.contains("nav-item") ||
-            target.classList.contains("primary-btn") ||
-            target.classList.contains("back-btn")
-        ) {
-            lastFocusedElement = target;
-        }
-
-        if (target.classList.contains("media-card")) {
-            lastFocusedCard = target;
-        }
-    }
-
-    function getCurrentFocus() {
-        var current = document.activeElement;
-
-        if (
-            current &&
-            current !== document.body &&
-            current !== document.documentElement &&
-            current.classList
-        ) {
-            rememberFocus({ target: current });
-            return current;
-        }
-
-        if (
-            lastFocusedElement &&
-            document.documentElement.contains(lastFocusedElement) &&
-            lastFocusedElement.offsetWidth &&
-            lastFocusedElement.offsetHeight
-        ) {
-            return lastFocusedElement;
-        }
-
-        if (
-            lastFocusedCard &&
-            document.documentElement.contains(lastFocusedCard) &&
-            lastFocusedCard.offsetWidth &&
-            lastFocusedCard.offsetHeight
-        ) {
-            return lastFocusedCard;
-        }
-
-        return null;
-    }
-
-    function moveFocus(key) {
-        var current = getCurrentFocus();
-        var rowIds = ["movies-row", "series-row", "top-row", "anime-row"];
-
-        function getCards(rowId) {
-            var row = document.getElementById(rowId);
-            return row ? row.querySelectorAll(".media-card") : [];
-        }
-
-        function focusElement(element) {
-            if (!element) return;
-
-            var app = document.getElementById("app");
-            var appRect = app.getBoundingClientRect();
-            var rect = element.getBoundingClientRect();
-
-            if (rect.top < appRect.top) {
-                app.scrollTop -= appRect.top - rect.top;
-            } else if (rect.bottom > appRect.bottom) {
-                app.scrollTop += rect.bottom - appRect.bottom;
-            }
-
-            lastFocusedElement = element;
-
-            if (element.classList.contains("media-card")) {
-                lastFocusedCard = element;
-            }
-
-            element.focus();
-        }
-
-        function focusNearestCard(cards, reference) {
-            if (!cards || !cards.length) return;
-
-            var referenceRect = reference.getBoundingClientRect();
-            var referenceX = referenceRect.left + referenceRect.width / 2;
-            var target = null;
-            var bestDistance = Infinity;
-
-            for (var i = 0; i < cards.length; i++) {
-                var rect = cards[i].getBoundingClientRect();
-                var centerX = rect.left + rect.width / 2;
-                var distance = Math.abs(centerX - referenceX);
-
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    target = cards[i];
-                }
-            }
-
-            focusElement(target);
-        }
-
-        if (!current) return;
-
-        if (current.id === "hero-open" && key === "down") {
-            var firstCards = getCards("movies-row");
-
-            if (firstCards.length) {
-                focusElement(firstCards[0]);
-            }
-
-            return;
-        }
-
-        if (current.classList.contains("media-card")) {
-            var row = current.parentNode;
-            var rowIndex = rowIds.indexOf(row.id);
-
-            if (rowIndex !== -1) {
-                var cards = getCards(row.id);
-                var cardIndex = Array.prototype.indexOf.call(cards, current);
-
-                if (key === "left" || key === "right") {
-                    var nextIndex = cardIndex + (key === "left" ? 1 : -1);
-
-                    if (cards[nextIndex]) {
-                        focusElement(cards[nextIndex]);
-                    }
-
-                    return;
-                }
-
-                if (key === "up" || key === "down") {
-                    var step = key === "down" ? 1 : -1;
-
-                    for (
-                        var targetRow = rowIndex + step;
-                        targetRow >= 0 && targetRow < rowIds.length;
-                        targetRow += step
-                    ) {
-                        var targetCards = getCards(rowIds[targetRow]);
-
-                        if (targetCards.length) {
-                            focusNearestCard(targetCards, current);
-                            return;
-                        }
-                    }
-
-                    if (key === "up" && rowIndex === 0) {
-                        focusElement(document.getElementById("hero-open"));
-                    }
-
-                    return;
-                }
-            }
-        }
-
-        refreshFocusables();
-
-        var rect = current.getBoundingClientRect();
-        var best = null;
-        var bestScore = Infinity;
-
-        for (var i = 0; i < focusables.length; i++) {
-            var candidate = focusables[i];
-
-            if (candidate === current) continue;
-
-            var r = candidate.getBoundingClientRect();
-
-            var dx = (r.left + r.width / 2) - (rect.left + rect.width / 2);
-            var dy = (r.top + r.height / 2) - (rect.top + rect.height / 2);
-
-            var valid =
-                (key === "left" && dx < -5) ||
-                (key === "right" && dx > 5) ||
-                (key === "up" && dy < -5) ||
-                (key === "down" && dy > 5);
-
-            if (!valid) continue;
-
-            var primary = (key === "left" || key === "right")
-                ? Math.abs(dx) : Math.abs(dy);
-
-            var secondary = (key === "left" || key === "right")
-                ? Math.abs(dy) : Math.abs(dx);
-
-            var score = primary + secondary * 2.4;
-
-            if (score < bestScore) {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-
-        if (best) {
-            focusElement(best);
-        }
-    }
-    function getKeyTarget(target) {
-    while (target && target !== document) {
-        if (
-            target.classList &&
-            (
-                target.classList.contains("media-card") ||
-                target.classList.contains("nav-item") ||
-                target.classList.contains("primary-btn") ||
-                target.classList.contains("back-btn")
-            )
-        ) {
-            return target;
-        }
-
-        target = target.parentNode;
-    }
-
-    return null;
-}
-    function handleKey(event) {
-        var key = event.key;
-        var code = event.keyCode || event.which;
-
-        if (key === "ArrowLeft" || code === 37) {
-            event.preventDefault();
-            event.stopPropagation();
-            moveFocus("left");
-            return;
-        }
-
-        if (key === "ArrowRight" || code === 39) {
-            event.preventDefault();
-            event.stopPropagation();
-            moveFocus("right");
-            return;
-        }
-
-        if (key === "ArrowUp" || code === 38) {
-            event.preventDefault();
-            event.stopPropagation();
-            moveFocus("up");
-            return;
-        }
-
-        if (key === "ArrowDown" || code === 40) {
-            event.preventDefault();
-            event.stopPropagation();
-            moveFocus("down");
-            return;
-        }
-
-        var detail = document.getElementById("detail");
-        var detailIsOpen = detail.className.indexOf("hidden") < 0;
-
-        if (
-            key === "Escape" ||
-            key === "Back" ||
-            key === "Backspace" ||
-            code === 10009 ||
-            code === 461
-        ) {
-            if (detailIsOpen) {
-                event.preventDefault();
-                event.stopPropagation();
+        if (detailIsOpen) {
+            if (selectedElement.id === "detail-back") {
                 closeDetail();
             }
 
+            return;
+        }
+
+        if (
+            selectedElement.classList.contains("media-card") &&
+            selectedElement._bisnorMedia
+        ) {
+            openDetail(selectedElement._bisnorMedia);
+            return;
+        }
+
+        if (selectedElement.id === "hero-open") {
+            if (activeMedia) {
+                openDetail(activeMedia);
+            } else {
+                showToast("هنوز عنوانی برای نمایش وجود ندارد.");
+            }
+
+            return;
+        }
+
+        if (selectedElement.classList.contains("nav-item")) {
+            activateNav(selectedElement);
+        }
+    }
+
+    function handleKey(event) {
+        var key = event.key || "";
+        var code = event.keyCode || event.which;
+
+        if (
+            key === "ArrowLeft" ||
+            code === 37
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
+            moveSelection("left");
+            return;
+        }
+
+        if (
+            key === "ArrowRight" ||
+            code === 39
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
+            moveSelection("right");
+            return;
+        }
+
+        if (
+            key === "ArrowUp" ||
+            code === 38
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
+            moveSelection("up");
+            return;
+        }
+
+        if (
+            key === "ArrowDown" ||
+            code === 40
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
+            moveSelection("down");
             return;
         }
 
@@ -654,94 +702,62 @@
 
             if (event.repeat) return;
 
-            var focused = getKeyTarget(event.target) || getCurrentFocus();
+            activateSelected();
+            return;
+        }
 
-            if (!focused) return;
-
-            if (
-                focused.classList.contains("media-card") &&
-                focused._bisnorMedia
-            ) {
-                openDetail(focused._bisnorMedia);
-                return;
-            }
-
-            if (focused.id === "hero-open") {
-                if (activeMedia) {
-                    openDetail(activeMedia);
-                }
-
-                return;
-            }
-
-            if (focused.id === "detail-back") {
+        if (
+            key === "Escape" ||
+            key === "Back" ||
+            key === "Backspace" ||
+            code === 10009 ||
+            code === 461 ||
+            code === 27 ||
+            code === 8
+        ) {
+            if (detailIsOpen) {
+                event.preventDefault();
+                event.stopPropagation();
                 closeDetail();
-                return;
             }
 
-            if (focused.classList.contains("nav-item")) {
-                focused.click();
-            }
+            return;
         }
     }
 
-    document.addEventListener("focusin", rememberFocus, true);
-    document.addEventListener("keydown", handleKey, true);
+    function initialize() {
+        var heroButton = document.getElementById("hero-open");
+        var backButton = document.getElementById("detail-back");
+        var nav = getNavItems();
 
-    document.getElementById("hero-open").addEventListener("click", function () {
-        if (activeMedia) {
-            openDetail(activeMedia);
-        } else {
-            showToast("هنوز عنوانی برای نمایش وجود ندارد.");
-        }
-    });
+        document.addEventListener("keydown", handleKey, true);
 
-    document.getElementById("detail-back").addEventListener("click", closeDetail);
-
-    var nav = document.querySelectorAll(".nav-item");
-
-    for (var n = 0; n < nav.length; n++) {
-        nav[n].addEventListener("click", function () {
-            var target = this.getAttribute("data-action");
-
-            var map = {
-                home: "hero",
-                movies: "movies-row",
-                series: "series-row",
-                anime: "anime-row"
-            };
-
-            var el = document.getElementById(map[target] || "hero");
-
-            if (el) {
-                el.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
+        heroButton.addEventListener("click", function () {
+            if (activeMedia) {
+                openDetail(activeMedia);
+            } else {
+                showToast("هنوز عنوانی برای نمایش وجود ندارد.");
             }
-
-            for (var j = 0; j < nav.length; j++) {
-                nav[j].className = "nav-item";
-            }
-
-            this.className = "nav-item focused";
         });
-    }
 
-    window.addEventListener("load", function () {
-        refreshFocusables();
+        backButton.addEventListener("click", closeDetail);
 
-        var firstNav = document.querySelector(".nav-item");
-
-        if (firstNav) {
-            lastFocusedElement = firstNav;
-            firstNav.focus();
+        for (var i = 0; i < nav.length; i++) {
+            nav[i].addEventListener("click", function () {
+                activateNav(this);
+            });
         }
 
-        loadRow("movies", "movie", "movies-row", "فیلم");
-        loadRow("series", "serie", "series-row", "سریال");
-        loadRow("top", "movie", "top-row", "برترین");
-        loadRow("anime", "movie", "anime-row", "انیمیشن");
-    });
+        if (nav.length) {
+            selectElement(nav[0]);
+        }
+
+        loadRow("movies", "movie", "movies-row");
+        loadRow("series", "serie", "series-row");
+        loadRow("top", "movie", "top-row");
+        loadRow("anime", "movie", "anime-row");
+    }
+
+    window.addEventListener("load", initialize);
 
 })();
