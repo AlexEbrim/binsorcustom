@@ -415,7 +415,59 @@ function updateDetailsSelection() {
         }
     }
 
-    
+    function formatPlayerTime(milliseconds) {
+    var totalSeconds = Math.floor(milliseconds / 1000);
+
+    var hours = Math.floor(totalSeconds / 3600);
+    var minutes = Math.floor((totalSeconds % 3600) / 60);
+    var seconds = totalSeconds % 60;
+
+    function pad(value) {
+        return value < 10 ? "0" + value : String(value);
+    }
+
+    if (hours > 0) {
+        return pad(hours) + ":" + pad(minutes) + ":" + pad(seconds);
+    }
+
+    return pad(minutes) + ":" + pad(seconds);
+}
+
+function updatePlayerSeekbar(currentTime) {
+    try {
+        var duration = webapis.avplay.getDuration();
+
+        if (!duration || duration <= 0) return;
+
+        var progress = Math.max(0, Math.min(100, (currentTime / duration) * 100));
+
+        document.getElementById("player-seekbar-progress").style.width =
+            progress + "%";
+
+        document.getElementById("player-current-time").textContent =
+            formatPlayerTime(currentTime);
+
+        document.getElementById("player-duration").textContent =
+            formatPlayerTime(duration);
+
+    } catch (e) {
+        console.log("[Bisnor TV] Seekbar error: " + e.message);
+    }
+}
+
+function seekPlayback(forward) {
+    if (!playerPlaying || !window.webapis || !webapis.avplay) return;
+
+    try {
+        if (forward) {
+            webapis.avplay.jumpForward(10000);
+        } else {
+            webapis.avplay.jumpBackward(10000);
+        }
+    } catch (e) {
+        console.log("[Bisnor TV] Seek error: " + e.message);
+    }
+}
 function updateSelection() {
     for (var r = 0; r < ROWS.length; r++) {
         var container = document.getElementById(ROWS[r].listId);
@@ -575,7 +627,9 @@ function playMedia(media) {
     playerTitle.textContent = media.title;
     playerQuality.textContent = selectedSource.quality;
     playerStatus.textContent = "در حال اتصال به سرور پخش...";
-
+    document.getElementById("player-seekbar-progress").style.width = "0%";
+    document.getElementById("player-current-time").textContent = "00:00";
+    document.getElementById("player-duration").textContent = "00:00";
     playerOpen = true;
     playerPlaying = false;
 
@@ -634,6 +688,7 @@ function playMedia(media) {
             oncurrentplaytime: function (currentTime) {
                 if (currentTime > 0) {
                     playerStatus.textContent = "";
+                    updatePlayerSeekbar(currentTime);
                 }
             },
 
@@ -732,14 +787,23 @@ function closePlayer() {
                  code === 8;
 
     if (playerOpen) {
-        if (isBack) {
-            event.preventDefault();
-            event.stopPropagation();
-            closePlayer();
-        }
-
+    if (isBack) {
+        event.preventDefault();
+        event.stopPropagation();
+        closePlayer();
         return;
     }
+
+    if (isLeft || isRight) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        seekPlayback(isRight);
+        return;
+    }
+
+    return;
+}
 
     if (detailOpen) {
         if (isBack) {
