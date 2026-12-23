@@ -213,16 +213,35 @@ function setHero(media) {
 }
 
 
-  function openDetail(media) {
+function openDetail(media) {
     activeMedia = media;
+
+    var detail = document.getElementById("detail");
+    var backdrop = detail.querySelector(".detail-backdrop");
+    var imageUrl = media.cover || media.image || "";
+
     document.getElementById("detail-title").textContent = media.title;
-    document.getElementById("detail-type").textContent = media.type === "serie" ? "سریال" : "فیلم";
+    document.getElementById("detail-type").textContent =
+        media.type === "serie" ? "سریال" : "فیلم";
+
     document.getElementById("detail-meta").textContent =
-      (media.year ? media.year + "  ·  " : "") + (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : "");
-    document.getElementById("detail-description").textContent = media.description || "توضیحی برای این عنوان ثبت نشده است.";
-    document.getElementById("detail").className = "detail-screen";
+        (media.year ? media.year + "  ·  " : "") +
+        (media.imdb > 0 ? "IMDb " + media.imdb.toFixed(1) : "");
+
+    document.getElementById("detail-description").textContent =
+        media.description || "توضیحی برای این عنوان ثبت نشده است.";
+
+    if (imageUrl) {
+        backdrop.style.backgroundImage =
+            "url('" + imageUrl.replace(/'/g, "%27") + "')";
+    } else {
+        backdrop.style.backgroundImage =
+            "linear-gradient(135deg, #242424, #080808)";
+    }
+
+    detail.className = "detail-screen";
     document.getElementById("detail-back").focus();
-  }
+}
 
   function closeDetail() {
     document.getElementById("detail").className = "detail-screen hidden";
