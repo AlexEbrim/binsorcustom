@@ -123,6 +123,7 @@ var qualityList = document.getElementById("quality-list");
     var activeMedia = null;
     var playerOpen = false;
     var detailButtonSelected = 0;
+    var seekHoldDuration = 0;
     var detailFocusArea = "buttons";
     var selectedEpisodeIndex = 0;
 var playerPlaying = false;
@@ -829,7 +830,13 @@ function updatePlayerSeekbar(currentTime) {
 
         if (!duration || duration <= 0) return;
 
-        var progress = Math.max(0, Math.min(100, (currentTime / duration) * 100));
+        if (seekHoldTimer) {
+            currentTime = seekTargetTime;
+        }
+
+        currentTime = Math.max(0, Math.min(duration, currentTime));
+
+        var progress = (currentTime / duration) * 100;
 
         document.getElementById("player-seekbar-progress").style.width =
             progress + "%";
@@ -846,7 +853,7 @@ function updatePlayerSeekbar(currentTime) {
 }
 
 function startSeekHold(forward) {
-    if (!playerPlaying || !window.webapis || !webapis.avplay) return;
+    if (!playerOpen || !window.webapis || !webapis.avplay) return;
 
     var direction = forward ? 1 : -1;
 
@@ -857,27 +864,51 @@ function startSeekHold(forward) {
 
     try {
         seekHoldDirection = direction;
-        seekTargetTime = webapis.avplay.getCurrentTime() + (direction * 10000);
+
+        seekHoldDuration = webapis.avplay.getDuration() || 0;
+
+        seekTargetTime = webapis.avplay.getCurrentTime();
+
+        if (!seekTargetTime || seekTargetTime < 0) {
+            seekTargetTime = 0;
+        }
+
+        seekTargetTime += direction * 10000;
 
         seekHoldTimer = setInterval(function () {
-            if (!playerOpen || !playerPlaying) {
+            if (!playerOpen) {
                 stopSeekHold();
                 return;
             }
 
             seekTargetTime += direction * 10000;
 
-            var duration = webapis.avplay.getDuration();
+            var duration = 0;
+
+            try {
+                duration = webapis.avplay.getDuration() || seekHoldDuration;
+            } catch (e) {}
 
             if (duration > 0) {
+                seekHoldDuration = duration;
+
                 seekTargetTime = Math.max(
                     0,
                     Math.min(duration, seekTargetTime)
                 );
+
+                updatePlayerSeekbar(seekTargetTime);
+            } else {
+                document.getElementById("player-current-time").textContent =
+                    formatPlayerTime(seekTargetTime);
             }
+
         }, 350);
 
         showPlayerFooter();
+
+        updatePlayerSeekbar(seekTargetTime);
+        
     } catch (e) {
         stopSeekHold();
         console.log("[Bisnor TV] Seek hold error: " + e.message);
@@ -886,7 +917,7 @@ function startSeekHold(forward) {
 
 function stopSeekHold() {
     if (!seekHoldTimer) return;
-
+    seekHoldDuration = 0;
     clearInterval(seekHoldTimer);
     seekHoldTimer = null;
 
@@ -1586,7 +1617,10 @@ function playMedia(media, useFirstSource, sourceOverride) {
             oncurrentplaytime: function (currentTime) {
                 if (currentTime > 0) {
                     playerStatus.textContent = "";
-                    updatePlayerSeekbar(currentTime);
+
+                    if (!seekHoldTimer) {
+                        updatePlayerSeekbar(currentTime);
+                    }
                 }
             },
 
