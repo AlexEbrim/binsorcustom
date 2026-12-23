@@ -500,7 +500,7 @@ function updateSelection() {
         }
     }
 
-    if (ROWS[selectedRow].key === "movies" && currentMedia()) {
+    if (!detailOpen && ROWS[selectedRow].key === "movies" && currentMedia()) {
         activeMedia = currentMedia();
     }
 
@@ -646,7 +646,7 @@ function selectSeriesSeason(index) {
         detailLabel.textContent = media.type === "serie"
             ? "جزئیات سریال"
             : "جزئیات فیلم";
-
+        details.style.display = "block";
         var poster = media.image || media.cover || media.backdrop;
         var backdrop = media.backdrop || media.cover || media.image;
 
