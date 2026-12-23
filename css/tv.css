@@ -229,7 +229,18 @@ body {
     scroll-behavior: smooth;
     scroll-padding-inline: 5%;
 }
+@media (min-width: 1200px) {
+    .media-row {
+        gap: 30px;
+        padding-top: 24px;
+        padding-bottom: 32px;
+    }
 
+    .media-card {
+        flex-shrink: 0;
+        margin: 0;
+    }
+}
 /* Movie cards */
 
 .media-card {

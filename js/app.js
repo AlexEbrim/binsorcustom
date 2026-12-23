@@ -475,12 +475,20 @@
                 event.preventDefault();
                 closeDetail();
             }
-        } else if (key === "Enter" || code === 13) {
-            if (
-                document.activeElement &&
-                document.activeElement.click
-            ) {
-                document.activeElement.click();
+        } else if (
+    key === "Enter" ||
+    key === "Accept" ||
+    key === " " ||
+    code === 13 ||
+    code === 23 ||
+    event.which === 13
+) {
+            event.preventDefault();
+
+            var focused = document.activeElement;
+
+            if (focused && typeof focused.click === "function") {
+                focused.click();
             }
         }
     }
