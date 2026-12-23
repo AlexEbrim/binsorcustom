@@ -244,6 +244,63 @@ function updateDetailsSelection() {
     normalizeListFallback(raw, type, done);
 }
 
+function cleanMedia(raw, type) {
+    if (!raw || typeof raw !== "object") return null;
+
+    var title = valueText(firstValue(raw, [
+        "title", "name", "fa_title"
+    ], ""));
+
+    if (!title) return null;
+
+    var score = parseFloat(valueText(firstValue(raw, [
+        "imdb", "imdb_rating", "rating"
+    ], 0))) || 0;
+
+    var mediaType = String(raw.type || type || "movie").toLowerCase();
+
+    return {
+        id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
+
+        type: mediaType === "serie" ? "serie" : "movie",
+
+        title: title,
+
+        description: valueText(firstValue(raw, [
+            "description", "summary", "story"
+        ], "")),
+
+        year: valueText(firstValue(raw, [
+            "year", "release_year", "publish_year"
+        ], "")),
+
+        genre: valueText(firstValue(raw, [
+            "genre", "genres", "category", "categories"
+        ], "")),
+
+        imdb: score,
+
+        image: getImage(firstValue(raw, [
+            "image", "poster", "poster_url", "thumbnail"
+        ], "")),
+
+        cover: getImage(firstValue(raw, [
+            "cover", "cover_url"
+        ], "")),
+
+        backdrop: getImage(firstValue(raw, [
+            "backdrop", "backdrop_url", "backdrop_image",
+            "banner", "banner_url", "background",
+            "background_url", "landscape", "landscape_url",
+            "large_image", "big_image"
+        ], "")),
+
+        sources: Object.prototype.toString.call(raw.sources) === "[object Array]"
+            ? raw.sources
+            : []
+    };
+}
+
 function normalizeListFallback(raw, type, done) {
     var source;
 
