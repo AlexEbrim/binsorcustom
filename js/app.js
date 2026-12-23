@@ -572,7 +572,25 @@
             focusElement(best);
         }
     }
+    function getKeyTarget(target) {
+    while (target && target !== document) {
+        if (
+            target.classList &&
+            (
+                target.classList.contains("media-card") ||
+                target.classList.contains("nav-item") ||
+                target.classList.contains("primary-btn") ||
+                target.classList.contains("back-btn")
+            )
+        ) {
+            return target;
+        }
 
+        target = target.parentNode;
+    }
+
+    return null;
+}
     function handleKey(event) {
         var key = event.key;
         var code = event.keyCode || event.which;
@@ -636,7 +654,7 @@
 
             if (event.repeat) return;
 
-            var focused = getCurrentFocus();
+            var focused = getKeyTarget(event.target) || getCurrentFocus();
 
             if (!focused) return;
 
@@ -668,7 +686,7 @@
     }
 
     document.addEventListener("focusin", rememberFocus, true);
-    document.body.addEventListener("keydown", handleKey, false);
+    document.addEventListener("keydown", handleKey, true);
 
     document.getElementById("hero-open").addEventListener("click", function () {
         if (activeMedia) {
