@@ -746,17 +746,26 @@ function updateSearchSelection() {
 
     var selectedCard = cards[selectedSearchIndex];
 
-    if (selectedCard) {
-        var cardRect = selectedCard.getBoundingClientRect();
-        var containerRect = searchScreen.getBoundingClientRect();
+    if (!selectedCard) return;
 
-        if (cardRect.bottom > containerRect.bottom - 30) {
-            searchScreen.scrollTop +=
-                cardRect.bottom - containerRect.bottom + 60;
-        } else if (cardRect.top < containerRect.top + 30) {
-            searchScreen.scrollTop -=
-                containerRect.top - cardRect.top + 60;
-        }
+    var containerRect = searchScreen.getBoundingClientRect();
+    var cardRect = selectedCard.getBoundingClientRect();
+    var bottomSpace = 55;
+    var topSpace = 30;
+
+    if (cardRect.bottom > containerRect.bottom - bottomSpace) {
+        searchScreen.scrollTop +=
+            cardRect.bottom - (containerRect.bottom - bottomSpace);
+    } else if (cardRect.top < containerRect.top + topSpace) {
+        searchScreen.scrollTop -=
+            (containerRect.top + topSpace) - cardRect.top;
+    }
+
+    var maxScroll =
+        searchScreen.scrollHeight - searchScreen.clientHeight;
+
+    if (searchScreen.scrollTop > maxScroll) {
+        searchScreen.scrollTop = Math.max(0, maxScroll);
     }
 }
 

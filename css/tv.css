@@ -648,17 +648,22 @@ button {
 #search-screen {
     display: none;
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 50;
     background: #080808;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 55px 5% 100px;
+    padding: 55px 5% 110px;
     box-sizing: border-box;
+    -webkit-overflow-scrolling: touch;
 }
 
 .search-content {
     width: 100%;
+    padding-bottom: 35px;
 }
 
 .search-content h2 {
@@ -707,8 +712,8 @@ button {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-start;
-    padding: 15px 0 70px;
-    margin-bottom: 30px;
+    padding: 15px 0 45px;
+    margin-bottom: 0;
     overflow: visible;
 }
 
