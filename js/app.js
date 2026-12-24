@@ -1597,12 +1597,15 @@ try {
 
             webapis.avplay.setListener({
                 onbufferingstart: function () {
-                    playerStatus.textContent = "در حال بارگذاری ویدئو...";
+                    playerStatus.textContent = "در حال بارگذاری...";
                 },
 
                 onbufferingprogress: function (percent) {
-                    playerStatus.textContent =
-                        "در حال بارگذاری ویدئو... " + percent + "%";
+                    var progressText = percent + "%";
+
+                    if (playerStatus.textContent !== progressText) {
+                        playerStatus.textContent = progressText;
+                    }
                 },
 
                 onbufferingcomplete: function () {
