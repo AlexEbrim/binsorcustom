@@ -812,18 +812,24 @@ try {
         container.innerHTML = "";
 
         if (!items.length) {
-            var empty = document.createElement("div");
-
-            empty.className = "card";
-            empty.textContent = "محتوایی دریافت نشد.";
-            empty.style.flexBasis = "260px";
-            empty.style.height = "100px";
-
-            container.appendChild(empty);
+            if (config.key === "recent") {
+                var section = document.getElementById(config.sectionId);
+                if (section) section.style.display = "none";
+            } else {
+                var empty = document.createElement("div");
+                empty.className = "card";
+                empty.textContent = "محتوایی دریافت نشد.";
+                empty.style.flexBasis = "260px";
+                empty.style.height = "100px";
+                container.appendChild(empty);
+            }
 
             if (done) done();
             return;
         }
+
+        var section = document.getElementById(config.sectionId);
+        if (section) section.style.display = "";
 
         function renderBatch() {
             var end = Math.min(index + batchSize, items.length);
@@ -1467,8 +1473,6 @@ try {
                 );
             }
 
-            detailFocusArea = "episodes";
-            updateSeriesFocus();
             var resumeQuality = selectedSeason &&
                 selectedSeason.qualities[qualityIndex];
 
@@ -1485,7 +1489,10 @@ try {
             continueButton.disabled = !canResume;
             continueButton.style.opacity = canResume ? "1" : "0.5";
 
-            updateDetailsSelection();
+            detailFocusArea = canResume ? "buttons" : "episodes";
+            detailButtonSelected = 0;
+
+            updateSeriesFocus();
         });
     }
 
@@ -1727,7 +1734,13 @@ try {
         continueButton.style.opacity =
             continueButton.disabled ? "0.5" : "1";
 
-        detailFocusArea = "movie-qualities";
+        if (Number(media.position) > 0 && !continueButton.disabled) {
+            detailFocusArea = "buttons";
+            detailButtonSelected = 0;
+        } else {
+            detailFocusArea = "movie-qualities";
+        }
+
         updateMovieQualityFocus();
     }
 
