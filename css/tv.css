@@ -635,7 +635,7 @@ button {
 .selector-item.focused {
     background: #e50914;
     border-color: #fff;
-    outline-offset: 3px;
+    outline-offset: 0px;
     box-shadow: 0 0 18px rgba(229,9,20,.55);
 }
 
@@ -1072,5 +1072,311 @@ button {
 
     .movie-section {
         margin-bottom: 32px;
+    }
+}
+
+
+/* =========================================
+   BISNOR - DETAILS REDESIGN
+   ========================================= */
+
+#details {
+    background: #080910;
+    isolation: isolate;
+}
+
+.detail-backdrop {
+    top: -45px;
+    right: -45px;
+    bottom: -45px;
+    left: -45px;
+    opacity: .38;
+    filter: blur(24px);
+    -webkit-filter: blur(24px);
+    transform: scale(1.06);
+}
+
+.detail-overlay {
+    background:
+        linear-gradient(270deg, rgba(8,9,16,.97) 0%, rgba(8,9,16,.89) 38%, rgba(8,9,16,.48) 100%),
+        linear-gradient(0deg, #080910 0%, rgba(8,9,16,.45) 55%, rgba(8,9,16,.35) 100%);
+}
+
+/* Main layout */
+
+.detail-content {
+    padding: 65px 7%;
+    gap: 65px;
+    align-items: center;
+}
+
+/* Poster */
+
+.detail-poster {
+    position: relative;
+    flex: 0 0 285px;
+    width: 285px;
+    height: 425px;
+    margin: 0;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 17px;
+    background-color: #171827;
+    background-position: center;
+    background-size: cover;
+    box-shadow:
+        0 25px 65px rgba(0,0,0,.55),
+        0 0 35px rgba(105,78,255,.12);
+}
+
+.detail-poster::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: inherit;
+    border: 1px solid rgba(255,255,255,.08);
+    pointer-events: none;
+}
+
+/* Information panel */
+
+.detail-info {
+    flex: 1 1 0;
+    min-width: 0;
+    height: calc(100vh - 100px);
+    max-height: calc(100vh - 100px);
+    padding: 28px 20px 35px 25px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.detail-info::-webkit-scrollbar {
+    display: none;
+}
+
+/* Category label */
+
+.detail-label {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 17px;
+    margin-bottom: 20px;
+    color: #b6a5ff;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+/* Title */
+
+#details h2 {
+    margin: 0 0 24px;
+    color: #fff;
+    font-size: 43px;
+    font-weight: bold;
+    line-height: 1.55;
+    text-shadow: 0 4px 25px rgba(0,0,0,.5);
+}
+
+/* Metadata */
+
+.detail-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 11px;
+    margin-bottom: 27px;
+    color: #d6d4e5;
+    font-size: 15px;
+}
+
+.detail-meta span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 39px;
+    padding: 7px 15px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 9px;
+    background: rgba(255,255,255,.075);
+    color: #d5d3e2;
+}
+
+.detail-meta .rating {
+    color: #ffd77a;
+    border-color: rgba(255,215,122,.2);
+    background: rgba(255,215,122,.09);
+    direction: ltr;
+    font-family: Arial, sans-serif;
+}
+
+/* Description */
+
+#detail-description {
+    max-width: 900px;
+    margin: 0;
+    color: #c5c4d2;
+    font-size: 17px;
+    line-height: 2.15;
+}
+
+/* Quality / season / episode sections */
+
+.series-selector,
+#movie-quality-selector {
+    width: 100%;
+    margin-top: 30px;
+    padding: 20px 22px;
+    border: 1px solid rgba(255,255,255,.075);
+    border-radius: 15px;
+    background: rgba(18,19,33,.76);
+}
+
+.selector-heading {
+    display: flex;
+    align-items: center;
+    color: #b6a5ff;
+    font-size: 17px;
+    font-weight: bold;
+    margin: 13px 0 14px;
+}
+
+.selector-heading:first-child {
+    margin-top: 0;
+}
+
+.selector-list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 2px 3px 8px;
+}
+
+.selector-item {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 95px;
+    min-height: 45px;
+    padding: 9px 18px;
+    margin: 0;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 10px;
+    background: rgba(255,255,255,.065);
+    color: #e4e2ef;
+    font-size: 15px;
+    font-weight: 500;
+    transition: background .15s ease, box-shadow .15s ease;
+}
+
+.selector-item.active {
+    border-color: rgba(143,116,255,.65);
+    background: rgba(112,84,235,.25);
+    color: #fff;
+}
+
+.selector-item.focused {
+    border: 2px solid #b6a5ff;
+    background: linear-gradient(135deg, #8062ff, #573bd1);
+    color: #fff;
+    outline-offset: 0px;
+    box-shadow: 0 0 22px rgba(112,84,235,.4);
+}
+
+/* Back button */
+
+#details #back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 155px;
+    min-height: 52px;
+    margin: 30px 0 15px;
+    padding: 12px 25px;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 11px;
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    box-shadow: none;
+}
+
+#details #back-button.active {
+    border-color: #b6a5ff;
+    outline: 3px solid rgba(182,165,255,.4);
+    outline-offset: 4px;
+    background: linear-gradient(135deg, #8062ff, #573bd1);
+    box-shadow: 0 0 25px rgba(112,84,235,.4);
+}
+
+/* Smaller TV screens */
+
+@media (max-height: 800px) {
+    .detail-content {
+        padding: 35px 6%;
+        gap: 45px;
+    }
+
+    .detail-poster {
+        flex-basis: 225px;
+        width: 225px;
+        height: 335px;
+        border-radius: 13px;
+    }
+
+    .detail-info {
+        height: calc(100vh - 70px);
+        max-height: calc(100vh - 70px);
+        padding: 18px 15px 25px;
+    }
+
+    #details h2 {
+        font-size: 35px;
+        margin-bottom: 17px;
+    }
+
+    .detail-label {
+        margin-bottom: 14px;
+    }
+
+    .detail-meta {
+        margin-bottom: 19px;
+    }
+
+    #detail-description {
+        font-size: 15px;
+        line-height: 1.9;
+    }
+
+    .series-selector,
+    #movie-quality-selector {
+        margin-top: 22px;
+        padding: 16px 18px;
+    }
+
+    .selector-heading {
+        margin: 10px 0;
+        font-size: 15px;
+    }
+
+    .selector-item {
+        min-height: 40px;
+        min-width: 82px;
+        padding: 7px 14px;
+        font-size: 14px;
+    }
+
+    #details #back-button {
+        min-height: 46px;
+        margin-top: 22px;
     }
 }
