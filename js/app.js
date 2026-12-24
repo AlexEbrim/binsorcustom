@@ -18,22 +18,21 @@ try {
         } else {
             job.done(null, message.result);
         }
-
     };
 
     dataWorker.onerror = function (error) {
-    console.log("[Bisnor TV] Worker error: " + error.message);
+        console.log("[Bisnor TV] Worker error: " + error.message);
 
-    dataWorker = null;
+        dataWorker = null;
 
-    for (var id in workerJobs) {
-        if (workerJobs.hasOwnProperty(id)) {
-            var job = workerJobs[id];
-            delete workerJobs[id];
-            job.done(new Error("Worker unavailable"));
+        for (var id in workerJobs) {
+            if (workerJobs.hasOwnProperty(id)) {
+                var job = workerJobs[id];
+                delete workerJobs[id];
+                job.done(new Error("Worker unavailable"));
+            }
         }
-    }
-};
+    };
 } catch (e) {
     console.log("[Bisnor TV] Worker unavailable: " + e.message);
 }
@@ -47,21 +46,36 @@ try {
         "https://bisnor-pwa.drive-storage-hnn.workers.dev",
         "https://server-hi-speed-iran.info",
         "https://hostinnegar.com",
-        "https://windowsdiba.info"
+        "https://windowsdiba.info",
     ];
 
     var ENDPOINTS = {
         movies: "/api/movie/by/filtres/0/created/0/" + API_KEY + "/",
         series: "/api/serie/by/filtres/0/created/0/" + API_KEY + "/",
         top: "/api/movie/by/filtres/0/imdb/0/" + API_KEY + "/",
-        anime: "/api/movie/by/filtres/3/created/0/" + API_KEY + "/"
+        anime: "/api/movie/by/filtres/3/created/0/" + API_KEY + "/",
     };
 
     var ROWS = [
-        {key: "movies", type: "movie", listId: "movies-list", sectionId: "movies-section"},
-        {key: "series", type: "serie", listId: "series-list", sectionId: "series-section"},
-        {key: "top", type: "movie", listId: "top-list", sectionId: "top-section"},
-        {key: "anime", type: "movie", listId: "anime-list", sectionId: "anime-section"}
+        {
+            key: "movies",
+            type: "movie",
+            listId: "movies-list",
+            sectionId: "movies-section",
+        },
+        {
+            key: "series",
+            type: "serie",
+            listId: "series-list",
+            sectionId: "series-section",
+        },
+        { key: "top", type: "movie", listId: "top-list", sectionId: "top-section" },
+        {
+            key: "anime",
+            type: "movie",
+            listId: "anime-list",
+            sectionId: "anime-section",
+        },
     ];
 
     var status = document.getElementById("status");
@@ -79,28 +93,28 @@ try {
     var seasonList = document.getElementById("season-list");
     var episodeList = document.getElementById("episode-list");
     var searchOpenButton = document.getElementById("search-open");
-var searchScreen = document.getElementById("search-screen");
-var searchForm = document.getElementById("search-form");
-var searchInput = document.getElementById("search-input");
-var searchStatus = document.getElementById("search-status");
-var searchResultsContainer = document.getElementById("search-results");
-var seekHoldTimer = null;
-var seekHoldDirection = 0;
-var seekTargetTime = 0;
-var searchOpen = false;
-var searchResults = [];
-var selectedSearchIndex = 0;
-var searchFocusArea = "input";
-var heroActionSelected = 0;
+    var searchScreen = document.getElementById("search-screen");
+    var searchForm = document.getElementById("search-form");
+    var searchInput = document.getElementById("search-input");
+    var searchStatus = document.getElementById("search-status");
+    var searchResultsContainer = document.getElementById("search-results");
+    var seekHoldTimer = null;
+    var seekHoldDirection = 0;
+    var seekTargetTime = 0;
+    var searchOpen = false;
+    var searchResults = [];
+    var selectedSearchIndex = 0;
+    var searchFocusArea = "input";
+    var heroActionSelected = 0;
     var movieQualitySelector = document.getElementById("movie-quality-selector");
     var movieQualityList = document.getElementById("movie-quality-list");
     var movieSources = [];
     var selectedMovieQualityIndex = 0;
 
-var seriesSeasons = [];
-var selectedSeasonIndex = 0;
-var selectedQualityIndex = 0;
-var qualityList = document.getElementById("quality-list");
+    var seriesSeasons = [];
+    var selectedSeasonIndex = 0;
+    var selectedQualityIndex = 0;
+    var qualityList = document.getElementById("quality-list");
     var hero = document.getElementById("hero");
     var heroContent = document.getElementById("hero-content");
     var heroTitle = document.getElementById("hero-title");
@@ -113,7 +127,7 @@ var qualityList = document.getElementById("quality-list");
         movies: [],
         series: [],
         top: [],
-        anime: []
+        anime: [],
     };
     var lastFocusedCard = null;
     var selectedRow = 0;
@@ -126,126 +140,126 @@ var qualityList = document.getElementById("quality-list");
     var seekHoldDuration = 0;
     var detailFocusArea = "buttons";
     var selectedEpisodeIndex = 0;
-var playerPlaying = false;
-var heroMedia = null;
+    var playerPlaying = false;
+    var heroMedia = null;
 
-function updateDetailsSelection() {
-    var backButton = document.getElementById("back-button");
-    var isBackFocused = detailFocusArea === "buttons";
+    function updateDetailsSelection() {
+        var backButton = document.getElementById("back-button");
+        var isBackFocused = detailFocusArea === "buttons";
 
-    backButton.classList.toggle("active", isBackFocused);
+        backButton.classList.toggle("active", isBackFocused);
 
-    var detailInfo = document.querySelector(".detail-info");
-    if (!detailInfo) return;
+        var detailInfo = document.querySelector(".detail-info");
+        if (!detailInfo) return;
 
-    var focusedItem = detailInfo.querySelector(".selector-item.focused");
+        var focusedItem = detailInfo.querySelector(".selector-item.focused");
 
-    if (!focusedItem && isBackFocused) {
-        focusedItem = backButton;
-    }
-
-    if (!focusedItem) return;
-
-    var containerRect = detailInfo.getBoundingClientRect();
-    var itemRect = focusedItem.getBoundingClientRect();
-
-    if (itemRect.top < containerRect.top) {
-        detailInfo.scrollTop -= containerRect.top - itemRect.top;
-    } else if (itemRect.bottom > containerRect.bottom) {
-        detailInfo.scrollTop += itemRect.bottom - containerRect.bottom;
-    }
-}
-
-function moveEpisodeSelection(direction) {
-    var items = episodeList.querySelectorAll(".selector-item");
-    var currentItem = items[selectedEpisodeIndex];
-
-    if (!currentItem) return false;
-
-    var currentRect = currentItem.getBoundingClientRect();
-    var currentX = currentRect.left + currentRect.width / 2;
-    var currentY = currentRect.top + currentRect.height / 2;
-
-    var bestIndex = -1;
-    var bestScore = Infinity;
-
-    for (var i = 0; i < items.length; i++) {
-        if (i === selectedEpisodeIndex) continue;
-
-        var rect = items[i].getBoundingClientRect();
-        var x = rect.left + rect.width / 2;
-        var y = rect.top + rect.height / 2;
-
-        var dx = x - currentX;
-        var dy = y - currentY;
-        var primary;
-        var secondary;
-
-        if (direction === "up") {
-            if (dy >= -5) continue;
-            primary = Math.abs(dy);
-            secondary = Math.abs(dx);
-        } else if (direction === "down") {
-            if (dy <= 5) continue;
-            primary = Math.abs(dy);
-            secondary = Math.abs(dx);
-        } else {
-            continue;
+        if (!focusedItem && isBackFocused) {
+            focusedItem = backButton;
         }
 
-        var score = primary + secondary * 2;
+        if (!focusedItem) return;
 
-        if (score < bestScore) {
-            bestScore = score;
-            bestIndex = i;
+        var containerRect = detailInfo.getBoundingClientRect();
+        var itemRect = focusedItem.getBoundingClientRect();
+
+        if (itemRect.top < containerRect.top) {
+            detailInfo.scrollTop -= containerRect.top - itemRect.top;
+        } else if (itemRect.bottom > containerRect.bottom) {
+            detailInfo.scrollTop += itemRect.bottom - containerRect.bottom;
         }
     }
 
-    if (bestIndex === -1) return false;
+    function moveEpisodeSelection(direction) {
+        var items = episodeList.querySelectorAll(".selector-item");
+        var currentItem = items[selectedEpisodeIndex];
 
-    selectedEpisodeIndex = bestIndex;
-    updateSeriesFocus();
+        if (!currentItem) return false;
 
-    return true;
-}
-function moveSelectorGridSelection(list, selectedIndex, direction) {
-    var items = list.querySelectorAll(".selector-item");
-    var currentItem = items[selectedIndex];
+        var currentRect = currentItem.getBoundingClientRect();
+        var currentX = currentRect.left + currentRect.width / 2;
+        var currentY = currentRect.top + currentRect.height / 2;
 
-    if (!currentItem) return false;
+        var bestIndex = -1;
+        var bestScore = Infinity;
 
-    var currentRect = currentItem.getBoundingClientRect();
-    var currentX = currentRect.left + currentRect.width / 2;
-    var currentY = currentRect.top + currentRect.height / 2;
+        for (var i = 0; i < items.length; i++) {
+            if (i === selectedEpisodeIndex) continue;
 
-    var bestIndex = -1;
-    var bestScore = Infinity;
+            var rect = items[i].getBoundingClientRect();
+            var x = rect.left + rect.width / 2;
+            var y = rect.top + rect.height / 2;
 
-    for (var i = 0; i < items.length; i++) {
-        if (i === selectedIndex) continue;
+            var dx = x - currentX;
+            var dy = y - currentY;
+            var primary;
+            var secondary;
 
-        var rect = items[i].getBoundingClientRect();
-        var x = rect.left + rect.width / 2;
-        var y = rect.top + rect.height / 2;
+            if (direction === "up") {
+                if (dy >= -5) continue;
+                primary = Math.abs(dy);
+                secondary = Math.abs(dx);
+            } else if (direction === "down") {
+                if (dy <= 5) continue;
+                primary = Math.abs(dy);
+                secondary = Math.abs(dx);
+            } else {
+                continue;
+            }
 
-        var dx = x - currentX;
-        var dy = y - currentY;
+            var score = primary + secondary * 2;
 
-        if (direction === "up" && dy >= -5) continue;
-        if (direction === "down" && dy <= 5) continue;
-
-        var primary = Math.abs(dy);
-        var secondary = Math.abs(dx);
-        var score = primary + secondary * 2;
-
-        if (score < bestScore) {
-            bestScore = score;
-            bestIndex = i;
+            if (score < bestScore) {
+                bestScore = score;
+                bestIndex = i;
+            }
         }
-    }
 
-    return bestIndex;
-}
+        if (bestIndex === -1) return false;
+
+        selectedEpisodeIndex = bestIndex;
+        updateSeriesFocus();
+
+        return true;
+    }
+    function moveSelectorGridSelection(list, selectedIndex, direction) {
+        var items = list.querySelectorAll(".selector-item");
+        var currentItem = items[selectedIndex];
+
+        if (!currentItem) return false;
+
+        var currentRect = currentItem.getBoundingClientRect();
+        var currentX = currentRect.left + currentRect.width / 2;
+        var currentY = currentRect.top + currentRect.height / 2;
+
+        var bestIndex = -1;
+        var bestScore = Infinity;
+
+        for (var i = 0; i < items.length; i++) {
+            if (i === selectedIndex) continue;
+
+            var rect = items[i].getBoundingClientRect();
+            var x = rect.left + rect.width / 2;
+            var y = rect.top + rect.height / 2;
+
+            var dx = x - currentX;
+            var dy = y - currentY;
+
+            if (direction === "up" && dy >= -5) continue;
+            if (direction === "down" && dy <= 5) continue;
+
+            var primary = Math.abs(dy);
+            var secondary = Math.abs(dx);
+            var score = primary + secondary * 2;
+
+            if (score < bestScore) {
+                bestScore = score;
+                bestIndex = i;
+            }
+        }
+
+        return bestIndex;
+    }
     function firstValue(obj, keys, fallback) {
         if (!obj || typeof obj !== "object") return fallback;
 
@@ -321,163 +335,176 @@ function moveSelectorGridSelection(list, selectedIndex, direction) {
     }
 
     function normalizeListAsync(raw, type, done) {
-    if (dataWorker) {
-        var id = ++workerJobId;
+        if (dataWorker) {
+            var id = ++workerJobId;
 
-        workerJobs[id] = {
-            done: function (error, result) {
-                if (error) {
-                    console.log("[Bisnor TV] Worker processing error: " + error.message);
-                    done([]);
-                } else {
-                    done(result);
-                }
+            workerJobs[id] = {
+                done: function (error, result) {
+                    if (error) {
+                        console.log(
+                            "[Bisnor TV] Worker processing error: " + error.message,
+                        );
+                        done([]);
+                    } else {
+                        done(result);
+                    }
+                },
+            };
+
+            try {
+                dataWorker.postMessage({
+                    id: id,
+                    type: type,
+                    raw: typeof raw === "string" ? raw : JSON.stringify(raw || []),
+                });
+            } catch (e) {
+                delete workerJobs[id];
+                console.log("[Bisnor TV] Worker send error: " + e.message);
+                normalizeListFallback(raw, type, done);
+            }
+
+            return;
+        }
+
+        normalizeListFallback(raw, type, done);
+    }
+
+    function cleanMedia(raw, type) {
+        if (!raw || typeof raw !== "object") return null;
+
+        var title = valueText(firstValue(raw, ["title", "name", "fa_title"], ""));
+
+        if (!title) return null;
+
+        var score =
+            parseFloat(
+                valueText(firstValue(raw, ["imdb", "imdb_rating", "rating"], 0)),
+            ) || 0;
+
+        var mediaType = String(raw.type || type || "movie").toLowerCase();
+
+        return {
+            id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
+
+            type: mediaType === "serie" ? "serie" : "movie",
+
+            title: title,
+
+            description: valueText(
+                firstValue(raw, ["description", "summary", "story"], ""),
+            ),
+
+            year: valueText(
+                firstValue(raw, ["year", "release_year", "publish_year"], ""),
+            ),
+
+            genre: valueText(
+                firstValue(raw, ["genre", "genres", "category", "categories"], ""),
+            ),
+
+            imdb: score,
+
+            image: getImage(
+                firstValue(raw, ["image", "poster", "poster_url", "thumbnail"], ""),
+            ),
+
+            cover: getImage(firstValue(raw, ["cover", "cover_url"], "")),
+
+            backdrop: getImage(
+                firstValue(
+                    raw,
+                    [
+                        "backdrop",
+                        "backdrop_url",
+                        "backdrop_image",
+                        "banner",
+                        "banner_url",
+                        "background",
+                        "background_url",
+                        "landscape",
+                        "landscape_url",
+                        "large_image",
+                        "big_image",
+                    ],
+                    "",
+                ),
+            ),
+
+            sources:
+                Object.prototype.toString.call(raw.sources) === "[object Array]"
+                    ? raw.sources
+                    : [],
+        };
+    }
+
+    function normalizeListFallback(raw, type, done) {
+        var source;
+
+        try {
+            source = extractArray(
+                typeof raw === "string" ? JSON.parse(raw || "[]") : raw,
+            );
+        } catch (e) {
+            done([]);
+            return;
+        }
+
+        var result = [];
+        var index = 0;
+
+        function processBatch() {
+            var end = Math.min(index + 10, source.length);
+
+            while (index < end) {
+                var media = cleanMedia(source[index], type);
+                if (media) result.push(media);
+                index++;
+            }
+
+            if (index < source.length) {
+                setTimeout(processBatch, 16);
+            } else {
+                done(result);
+            }
+        }
+
+        processBatch();
+    }
+
+    function request(url, done) {
+        var xhr = new XMLHttpRequest();
+        var finished = false;
+
+        function finish(error, data) {
+            if (finished) return;
+            finished = true;
+            done(error, data);
+        }
+
+        xhr.open("GET", url, true);
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.timeout = 14000;
+
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+
+            if (xhr.status >= 200 && xhr.status < 300) {
+                finish(null, xhr.responseText);
+            } else {
+                finish(new Error("HTTP " + xhr.status));
             }
         };
 
-        try {
-            dataWorker.postMessage({
-                id: id,
-                type: type,
-                raw: typeof raw === "string" ? raw : JSON.stringify(raw || [])
-            });
-        } catch (e) {
-            delete workerJobs[id];
-            console.log("[Bisnor TV] Worker send error: " + e.message);
-            normalizeListFallback(raw, type, done);
-        }
+        xhr.onerror = function () {
+            finish(new Error("خطای ارتباط با سرور"));
+        };
 
-        return;
+        xhr.ontimeout = function () {
+            finish(new Error("مهلت اتصال تمام شد"));
+        };
+
+        xhr.send();
     }
-
-    normalizeListFallback(raw, type, done);
-}
-
-function cleanMedia(raw, type) {
-    if (!raw || typeof raw !== "object") return null;
-
-    var title = valueText(firstValue(raw, [
-        "title", "name", "fa_title"
-    ], ""));
-
-    if (!title) return null;
-
-    var score = parseFloat(valueText(firstValue(raw, [
-        "imdb", "imdb_rating", "rating"
-    ], 0))) || 0;
-
-    var mediaType = String(raw.type || type || "movie").toLowerCase();
-
-    return {
-        id: firstValue(raw, ["id", "movie_id", "serie_id"], title),
-
-        type: mediaType === "serie" ? "serie" : "movie",
-
-        title: title,
-
-        description: valueText(firstValue(raw, [
-            "description", "summary", "story"
-        ], "")),
-
-        year: valueText(firstValue(raw, [
-            "year", "release_year", "publish_year"
-        ], "")),
-
-        genre: valueText(firstValue(raw, [
-            "genre", "genres", "category", "categories"
-        ], "")),
-
-        imdb: score,
-
-        image: getImage(firstValue(raw, [
-            "image", "poster", "poster_url", "thumbnail"
-        ], "")),
-
-        cover: getImage(firstValue(raw, [
-            "cover", "cover_url"
-        ], "")),
-
-        backdrop: getImage(firstValue(raw, [
-            "backdrop", "backdrop_url", "backdrop_image",
-            "banner", "banner_url", "background",
-            "background_url", "landscape", "landscape_url",
-            "large_image", "big_image"
-        ], "")),
-
-        sources: Object.prototype.toString.call(raw.sources) === "[object Array]"
-            ? raw.sources
-            : []
-    };
-}
-
-function normalizeListFallback(raw, type, done) {
-    var source;
-
-    try {
-        source = extractArray(
-            typeof raw === "string" ? JSON.parse(raw || "[]") : raw
-        );
-    } catch (e) {
-        done([]);
-        return;
-    }
-
-    var result = [];
-    var index = 0;
-
-    function processBatch() {
-        var end = Math.min(index + 10, source.length);
-
-        while (index < end) {
-            var media = cleanMedia(source[index], type);
-            if (media) result.push(media);
-            index++;
-        }
-
-        if (index < source.length) {
-            setTimeout(processBatch, 16);
-        } else {
-            done(result);
-        }
-    }
-
-    processBatch();
-}
-
-    function request(url, done) {
-    var xhr = new XMLHttpRequest();
-    var finished = false;
-
-    function finish(error, data) {
-        if (finished) return;
-        finished = true;
-        done(error, data);
-    }
-
-    xhr.open("GET", url, true);
-    xhr.setRequestHeader("Accept", "application/json");
-    xhr.timeout = 14000;
-
-    xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 4) return;
-
-        if (xhr.status >= 200 && xhr.status < 300) {
-            finish(null, xhr.responseText);
-        } else {
-            finish(new Error("HTTP " + xhr.status));
-        }
-    };
-
-    xhr.onerror = function () {
-        finish(new Error("خطای ارتباط با سرور"));
-    };
-
-    xhr.ontimeout = function () {
-        finish(new Error("مهلت اتصال تمام شد"));
-    };
-
-    xhr.send();
-}
 
     function fetchEndpoint(path, done) {
         var serverIndex = 0;
@@ -515,19 +542,22 @@ function normalizeListFallback(raw, type, done) {
         if (!media) return;
 
         activeMedia = media;
-        heroMedia = media;    
+        heroMedia = media;
         updateDetailsSelection();
         function update() {
             heroTitle.textContent = media.title;
 
-            heroDescription.textContent = media.description ||
+            heroDescription.textContent =
+                media.description ||
                 "برای مشاهده جزئیات این عنوان، دکمه OK را فشار دهید.";
 
             heroMeta.textContent =
                 (media.year ? media.year + "  ·  " : "") +
                 (media.imdb > 0
                     ? "IMDb " + media.imdb.toFixed(1)
-                    : (media.type === "serie" ? "سریال" : "فیلم"));
+                    : media.type === "serie"
+                        ? "سریال"
+                        : "فیلم");
 
             var image = media.backdrop || media.cover || media.image;
 
@@ -550,283 +580,276 @@ function normalizeListFallback(raw, type, done) {
     }
 
     function renderRow(rowIndex, done) {
-    var config = ROWS[rowIndex];
-    var container = document.getElementById(config.listId);
-    var items = dataByRow[config.key] || [];
+        var config = ROWS[rowIndex];
+        var container = document.getElementById(config.listId);
+        var items = dataByRow[config.key] || [];
 
-    var index = 0;
-    var batchSize = 8;
+        var index = 0;
+        var batchSize = 8;
 
-    container.innerHTML = "";
+        container.innerHTML = "";
 
-    if (!items.length) {
-        var empty = document.createElement("div");
+        if (!items.length) {
+            var empty = document.createElement("div");
 
-        empty.className = "card";
-        empty.textContent = "محتوایی دریافت نشد.";
-        empty.style.flexBasis = "260px";
-        empty.style.height = "100px";
+            empty.className = "card";
+            empty.textContent = "محتوایی دریافت نشد.";
+            empty.style.flexBasis = "260px";
+            empty.style.height = "100px";
 
-        container.appendChild(empty);
+            container.appendChild(empty);
 
-        if (done) done();
-        return;
-    }
-
-    function renderBatch() {
-        var end = Math.min(index + batchSize, items.length);
-
-        while (index < end) {
-            var i = index++;
-            var media = items[i];
-            var card = document.createElement("div");
-
-            card.className = "card";
-            card.setAttribute("data-index", i);
-            card.textContent = media.title;
-
-            var poster = media.image || media.cover || media.backdrop;
-
-            if (poster) {
-                card.style.backgroundImage =
-                    "linear-gradient(to top,rgba(0, 0, 0, 0.24),rgba(0,0,0,.05)),url('" +
-                    poster.replace(/'/g, "%27") + "')";
-            }
-
-            if (media.imdb > 0) {
-                var rating = document.createElement("div");
-
-                rating.className = "card-rating";
-                rating.textContent = "★ " + media.imdb.toFixed(1);
-
-                card.appendChild(rating);
-            }
-
-            container.appendChild(card);
-        }
-
-        if (index < items.length) {
-            setTimeout(renderBatch, 0);
-        } else {
             if (done) done();
-        }
-    }
-
-    renderBatch();
-}
-
-function loadRow(rowIndex) {
-    var config = ROWS[rowIndex];
-
-    fetchEndpoint(ENDPOINTS[config.key], function (error, raw) {
-        normalizeListAsync(error ? "[]" : raw, config.type, function (list) {
-            dataByRow[config.key] = list;
-
-            renderRow(rowIndex, function () {
-                if (config.key === "movies" && list.length) {
-                    showBanner(list[0], false);
-                }
-
-                if (error) {
-                    console.log("[Bisnor TV] " + config.key + ": " + error.message);
-                }
-
-                updateSelection();
-                updateStatus();
-            });
-        });
-    });
-}
-
-function openSearch() {
-    searchOpen = true;
-    searchFocusArea = "input";
-    selectedSearchIndex = 0;
-    searchResults = [];
-
-    document.getElementById("app").style.display = "none";
-    searchScreen.style.display = "block";
-
-    searchInput.value = "";
-    searchInput.blur();
-
-    searchResultsContainer.innerHTML = "";
-    searchStatus.textContent = "نام فیلم یا سریال را جست‌وجو کنید.";
-}
-
-
-function closeSearch(keepState) {
-    searchOpen = false;
-    searchScreen.style.display = "none";
-    document.getElementById("app").style.display = "block";
-
-    if (!keepState) {
-        searchResults = [];
-        selectedSearchIndex = 0;
-        searchResultsContainer.innerHTML = "";
-        returnToSearch = false;
-    }
-
-    updateSelection();
-}
-
-
-function searchMedia(query) {
-    query = String(query || "").trim();
-
-    if (!query) {
-        searchStatus.textContent = "عبارت جست‌وجو را وارد کنید.";
-        return;
-    }
-
-    searchFocusArea = "input";
-    searchResults = [];
-    selectedSearchIndex = 0;
-
-    searchResultsContainer.innerHTML = "";
-    searchStatus.textContent = "در حال جست‌وجو...";
-
-    var endpoint = "/api/search/" +
-        encodeURIComponent(query) +
-        "/" + API_KEY + "/";
-
-    fetchEndpoint(endpoint, function (error, raw) {
-        if (!searchOpen) return;
-
-        if (error) {
-            searchStatus.textContent = "جست‌وجو ناموفق بود. دوباره تلاش کنید.";
-            console.log("[Bisnor TV] Search error: " + error.message);
             return;
         }
 
-        var response = raw;
+        function renderBatch() {
+            var end = Math.min(index + batchSize, items.length);
 
-        if (typeof response === "string") {
-            try {
-                response = JSON.parse(response);
-            } catch (e) {
-                searchStatus.textContent = "پاسخ جست‌وجو نامعتبر است.";
-                return;
+            while (index < end) {
+                var i = index++;
+                var media = items[i];
+                var card = document.createElement("div");
+
+                card.className = "card";
+                card.setAttribute("data-index", i);
+                card.textContent = media.title;
+
+                var poster = media.image || media.cover || media.backdrop;
+
+                if (poster) {
+                    card.style.backgroundImage =
+                        "linear-gradient(to top,rgba(0, 0, 0, 0.24),rgba(0,0,0,.05)),url('" +
+                        poster.replace(/'/g, "%27") +
+                        "')";
+                }
+
+                if (media.imdb > 0) {
+                    var rating = document.createElement("div");
+
+                    rating.className = "card-rating";
+                    rating.textContent = "★ " + media.imdb.toFixed(1);
+
+                    card.appendChild(rating);
+                }
+
+                container.appendChild(card);
+            }
+
+            if (index < items.length) {
+                setTimeout(renderBatch, 0);
+            } else {
+                if (done) done();
             }
         }
 
-        var posters = response && Array.isArray(response.posters)
-            ? response.posters
-            : [];
+        renderBatch();
+    }
 
-        normalizeListAsync(posters, "movie", function (list) {
+    function loadRow(rowIndex) {
+        var config = ROWS[rowIndex];
+
+        fetchEndpoint(ENDPOINTS[config.key], function (error, raw) {
+            normalizeListAsync(error ? "[]" : raw, config.type, function (list) {
+                dataByRow[config.key] = list;
+
+                renderRow(rowIndex, function () {
+                    if (config.key === "movies" && list.length) {
+                        showBanner(list[0], false);
+                    }
+
+                    if (error) {
+                        console.log("[Bisnor TV] " + config.key + ": " + error.message);
+                    }
+
+                    updateSelection();
+                    updateStatus();
+                });
+            });
+        });
+    }
+
+    function openSearch() {
+        searchOpen = true;
+        searchFocusArea = "input";
+        selectedSearchIndex = 0;
+        searchResults = [];
+
+        document.getElementById("app").style.display = "none";
+        searchScreen.style.display = "block";
+
+        searchInput.value = "";
+        searchInput.blur();
+
+        searchResultsContainer.innerHTML = "";
+        searchStatus.textContent = "نام فیلم یا سریال را جست‌وجو کنید.";
+    }
+
+    function closeSearch(keepState) {
+        searchOpen = false;
+        searchScreen.style.display = "none";
+        document.getElementById("app").style.display = "block";
+
+        if (!keepState) {
+            searchResults = [];
+            selectedSearchIndex = 0;
+            searchResultsContainer.innerHTML = "";
+            returnToSearch = false;
+        }
+
+        updateSelection();
+    }
+
+    function searchMedia(query) {
+        query = String(query || "").trim();
+
+        if (!query) {
+            searchStatus.textContent = "عبارت جست‌وجو را وارد کنید.";
+            return;
+        }
+
+        searchFocusArea = "input";
+        searchResults = [];
+        selectedSearchIndex = 0;
+
+        searchResultsContainer.innerHTML = "";
+        searchStatus.textContent = "در حال جست‌وجو...";
+
+        var endpoint =
+            "/api/search/" + encodeURIComponent(query) + "/" + API_KEY + "/";
+
+        fetchEndpoint(endpoint, function (error, raw) {
             if (!searchOpen) return;
 
-            searchResults = list;
-            selectedSearchIndex = 0;
-            searchFocusArea = list.length ? "results" : "input";
-            if (list.length) {
-                searchInput.blur();
-            }    
-            renderSearchResults();
-
-            searchStatus.textContent = list.length
-                ? list.length + " نتیجه پیدا شد."
-                : "نتیجه‌ای پیدا نشد.";
-        });
-    });
-}
-
-function renderSearchResults() {
-    searchResultsContainer.innerHTML = "";
-
-    if (!searchResults.length) return;
-
-    for (var i = 0; i < searchResults.length; i++) {
-        (function (index) {
-            var media = searchResults[index];
-            var card = document.createElement("div");
-
-            card.className = "card";
-            card.setAttribute("data-index", index);
-            card.textContent = media.title;
-
-            var poster = media.image || media.cover || media.backdrop;
-
-            if (poster) {
-                card.style.backgroundImage =
-                    "linear-gradient(to top,rgba(0,0,0,.24),rgba(0,0,0,.05)),url('" +
-                    poster.replace(/'/g, "%27") + "')";
+            if (error) {
+                searchStatus.textContent = "جست‌وجو ناموفق بود. دوباره تلاش کنید.";
+                console.log("[Bisnor TV] Search error: " + error.message);
+                return;
             }
 
-            if (media.imdb > 0) {
-                var rating = document.createElement("div");
+            var response = raw;
 
-                rating.className = "card-rating";
-                rating.textContent = "★ " + media.imdb.toFixed(1);
-
-                card.appendChild(rating);
+            if (typeof response === "string") {
+                try {
+                    response = JSON.parse(response);
+                } catch (e) {
+                    searchStatus.textContent = "پاسخ جست‌وجو نامعتبر است.";
+                    return;
+                }
             }
 
-            card.addEventListener("click", function () {
-                openSearchResult(index);
+            var posters =
+                response && Array.isArray(response.posters) ? response.posters : [];
+
+            normalizeListAsync(posters, "movie", function (list) {
+                if (!searchOpen) return;
+
+                searchResults = list;
+                selectedSearchIndex = 0;
+                searchFocusArea = list.length ? "results" : "input";
+                if (list.length) {
+                    searchInput.blur();
+                }
+                renderSearchResults();
+
+                searchStatus.textContent = list.length
+                    ? list.length + " نتیجه پیدا شد."
+                    : "نتیجه‌ای پیدا نشد.";
             });
-
-            searchResultsContainer.appendChild(card);
-        })(i);
+        });
     }
 
-    updateSearchSelection();
-}
+    function renderSearchResults() {
+        searchResultsContainer.innerHTML = "";
 
-function updateSearchSelection() {
-    var cards = searchResultsContainer.querySelectorAll(".card");
+        if (!searchResults.length) return;
 
-    for (var i = 0; i < cards.length; i++) {
-        cards[i].classList.toggle(
-            "active",
-            i === selectedSearchIndex
-        );
+        for (var i = 0; i < searchResults.length; i++) {
+            (function (index) {
+                var media = searchResults[index];
+                var card = document.createElement("div");
+
+                card.className = "card";
+                card.setAttribute("data-index", index);
+                card.textContent = media.title;
+
+                var poster = media.image || media.cover || media.backdrop;
+
+                if (poster) {
+                    card.style.backgroundImage =
+                        "linear-gradient(to top,rgba(0,0,0,.24),rgba(0,0,0,.05)),url('" +
+                        poster.replace(/'/g, "%27") +
+                        "')";
+                }
+
+                if (media.imdb > 0) {
+                    var rating = document.createElement("div");
+
+                    rating.className = "card-rating";
+                    rating.textContent = "★ " + media.imdb.toFixed(1);
+
+                    card.appendChild(rating);
+                }
+
+                card.addEventListener("click", function () {
+                    openSearchResult(index);
+                });
+
+                searchResultsContainer.appendChild(card);
+            })(i);
+        }
+
+        updateSearchSelection();
     }
 
-    var selectedCard = cards[selectedSearchIndex];
+    function updateSearchSelection() {
+        var cards = searchResultsContainer.querySelectorAll(".card");
 
-    if (!selectedCard) return;
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle("active", i === selectedSearchIndex);
+        }
 
-    var containerRect = searchScreen.getBoundingClientRect();
-    var cardRect = selectedCard.getBoundingClientRect();
-    var bottomSpace = 55;
-    var topSpace = 30;
+        var selectedCard = cards[selectedSearchIndex];
 
-    if (cardRect.bottom > containerRect.bottom - bottomSpace) {
-        searchScreen.scrollTop +=
-            cardRect.bottom - (containerRect.bottom - bottomSpace);
-    } else if (cardRect.top < containerRect.top + topSpace) {
-        searchScreen.scrollTop -=
-            (containerRect.top + topSpace) - cardRect.top;
+        if (!selectedCard) return;
+
+        var containerRect = searchScreen.getBoundingClientRect();
+        var cardRect = selectedCard.getBoundingClientRect();
+        var bottomSpace = 55;
+        var topSpace = 30;
+
+        if (cardRect.bottom > containerRect.bottom - bottomSpace) {
+            searchScreen.scrollTop +=
+                cardRect.bottom - (containerRect.bottom - bottomSpace);
+        } else if (cardRect.top < containerRect.top + topSpace) {
+            searchScreen.scrollTop -= containerRect.top + topSpace - cardRect.top;
+        }
+
+        var maxScroll = searchScreen.scrollHeight - searchScreen.clientHeight;
+
+        if (searchScreen.scrollTop > maxScroll) {
+            searchScreen.scrollTop = Math.max(0, maxScroll);
+        }
     }
 
-    var maxScroll =
-        searchScreen.scrollHeight - searchScreen.clientHeight;
+    function openSearchResult(index) {
+        var media = searchResults[index];
 
-    if (searchScreen.scrollTop > maxScroll) {
-        searchScreen.scrollTop = Math.max(0, maxScroll);
+        if (!media) return;
+
+        returnToSearch = true;
+        closeSearch(true);
+        openDetails(media);
     }
-}
 
-function openSearchResult(index) {
-    var media = searchResults[index];
+    searchForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        searchMedia(searchInput.value);
+    });
 
-    if (!media) return;
-
-    returnToSearch = true;
-    closeSearch(true);
-    openDetails(media);
-}
-
-searchForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-    searchMedia(searchInput.value);
-});
-
-searchOpenButton.addEventListener("click", function () {
-    openSearch();
-});
+    searchOpenButton.addEventListener("click", function () {
+        openSearch();
+    });
 
     function updateStatus() {
         var total = 0;
@@ -844,197 +867,194 @@ searchOpenButton.addEventListener("click", function () {
     }
 
     function formatPlayerTime(milliseconds) {
-    var totalSeconds = Math.floor(milliseconds / 1000);
+        var totalSeconds = Math.floor(milliseconds / 1000);
 
-    var hours = Math.floor(totalSeconds / 3600);
-    var minutes = Math.floor((totalSeconds % 3600) / 60);
-    var seconds = totalSeconds % 60;
+        var hours = Math.floor(totalSeconds / 3600);
+        var minutes = Math.floor((totalSeconds % 3600) / 60);
+        var seconds = totalSeconds % 60;
 
-    function pad(value) {
-        return value < 10 ? "0" + value : String(value);
-    }
-
-    if (hours > 0) {
-        return pad(hours) + ":" + pad(minutes) + ":" + pad(seconds);
-    }
-
-    return pad(minutes) + ":" + pad(seconds);
-}
-
-function updatePlayerSeekbar(currentTime) {
-    try {
-        var duration = webapis.avplay.getDuration();
-
-        if (!duration || duration <= 0) return;
-
-        if (seekHoldTimer) {
-            currentTime = seekTargetTime;
+        function pad(value) {
+            return value < 10 ? "0" + value : String(value);
         }
 
-        currentTime = Math.max(0, Math.min(duration, currentTime));
-
-        var progress = (currentTime / duration) * 100;
-
-        document.getElementById("player-seekbar-progress").style.width =
-            progress + "%";
-
-        document.getElementById("player-current-time").textContent =
-            formatPlayerTime(currentTime);
-
-        document.getElementById("player-duration").textContent =
-            formatPlayerTime(duration);
-
-    } catch (e) {
-        console.log("[Bisnor TV] Seekbar error: " + e.message);
-    }
-}
-
-function startSeekHold(forward) {
-    if (!playerOpen || !window.webapis || !webapis.avplay) return;
-
-    var direction = forward ? 1 : -1;
-
-    if (seekHoldTimer) {
-        if (seekHoldDirection === direction) return;
-        stopSeekHold();
-    }
-
-    try {
-        // تایمر مخفی شدن Header و Footer را متوقف کن
-        if (playerFooterTimer) {
-            clearTimeout(playerFooterTimer);
-            playerFooterTimer = null;
+        if (hours > 0) {
+            return pad(hours) + ":" + pad(minutes) + ":" + pad(seconds);
         }
 
-        // Header و Footer را نمایش بده
-        var footer = document.querySelector(".player-footer");
-        var header = document.querySelector(".player-header");
-
-        if (footer) footer.classList.remove("hidden");
-        if (header) header.classList.remove("hidden");
-
-        seekHoldDirection = direction;
-        seekHoldDuration = webapis.avplay.getDuration() || 0;
-        seekTargetTime = webapis.avplay.getCurrentTime() || 0;
-
-        if (seekTargetTime < 0) seekTargetTime = 0;
-
-        seekTargetTime += direction * 20000;
-
-        seekHoldTimer = setInterval(function () {
-            if (!playerOpen) {
-                stopSeekHold();
-                return;
-            }
-
-            seekTargetTime += direction * 20000;
-
-            var duration = 0;
-
-            try {
-                duration = webapis.avplay.getDuration() || seekHoldDuration;
-            } catch (e) {}
-
-            if (duration > 0) {
-                seekHoldDuration = duration;
-                seekTargetTime = Math.max(0, Math.min(duration, seekTargetTime));
-                updatePlayerSeekbar(seekTargetTime);
-            } else {
-                document.getElementById("player-current-time").textContent =
-                    formatPlayerTime(seekTargetTime);
-            }
-        }, 350);
-
-        updatePlayerSeekbar(seekTargetTime);
-
-    } catch (e) {
-        stopSeekHold();
-        console.log("[Bisnor TV] Seek hold error: " + e.message);
+        return pad(minutes) + ":" + pad(seconds);
     }
-}
 
-function stopSeekHold() {
-    if (!seekHoldTimer) return;
-
-    clearInterval(seekHoldTimer);
-    seekHoldTimer = null;
-
-    var target = seekTargetTime;
-    seekHoldDirection = 0;
-
-    if (playerPlaying && window.webapis && webapis.avplay) {
+    function updatePlayerSeekbar(currentTime) {
         try {
             var duration = webapis.avplay.getDuration();
 
-            if (duration > 0) {
-                target = Math.max(0, Math.min(duration, target));
+            if (!duration || duration <= 0) return;
+
+            if (seekHoldTimer) {
+                currentTime = seekTargetTime;
             }
 
-            webapis.avplay.seekTo(
-                target,
-                function () {
-                    console.log("[Bisnor TV] Seek completed");
-                },
-                function (error) {
-                    console.log("[Bisnor TV] Seek error: " + error);
-                }
-            );
+            currentTime = Math.max(0, Math.min(duration, currentTime));
+
+            var progress = (currentTime / duration) * 100;
+
+            document.getElementById("player-seekbar-progress").style.width =
+                progress + "%";
+
+            document.getElementById("player-current-time").textContent =
+                formatPlayerTime(currentTime);
+
+            document.getElementById("player-duration").textContent =
+                formatPlayerTime(duration);
         } catch (e) {
-            console.log("[Bisnor TV] Seek error: " + e.message);
+            console.log("[Bisnor TV] Seekbar error: " + e.message);
         }
     }
 
-    seekHoldDuration = 0;
+    function startSeekHold(forward) {
+        if (!playerOpen || !window.webapis || !webapis.avplay) return;
 
-    // بعد از رها کردن دکمه، تایمر ۵ ثانیه‌ای از نو شروع شود
-    showPlayerFooter();
-}
-function updateSelection() {
-    if (lastFocusedCard) {
-        lastFocusedCard.classList.remove("active");
-        lastFocusedCard = null;
+        var direction = forward ? 1 : -1;
+
+        if (seekHoldTimer) {
+            if (seekHoldDirection === direction) return;
+            stopSeekHold();
+        }
+
+        try {
+            // تایمر مخفی شدن Header و Footer را متوقف کن
+            if (playerFooterTimer) {
+                clearTimeout(playerFooterTimer);
+                playerFooterTimer = null;
+            }
+
+            // Header و Footer را نمایش بده
+            var footer = document.querySelector(".player-footer");
+            var header = document.querySelector(".player-header");
+
+            if (footer) footer.classList.remove("hidden");
+            if (header) header.classList.remove("hidden");
+
+            seekHoldDirection = direction;
+            seekHoldDuration = webapis.avplay.getDuration() || 0;
+            seekTargetTime = webapis.avplay.getCurrentTime() || 0;
+
+            if (seekTargetTime < 0) seekTargetTime = 0;
+
+            seekTargetTime += direction * 20000;
+
+            seekHoldTimer = setInterval(function () {
+                if (!playerOpen) {
+                    stopSeekHold();
+                    return;
+                }
+
+                seekTargetTime += direction * 20000;
+
+                var duration = 0;
+
+                try {
+                    duration = webapis.avplay.getDuration() || seekHoldDuration;
+                } catch (e) { }
+
+                if (duration > 0) {
+                    seekHoldDuration = duration;
+                    seekTargetTime = Math.max(0, Math.min(duration, seekTargetTime));
+                    updatePlayerSeekbar(seekTargetTime);
+                } else {
+                    document.getElementById("player-current-time").textContent =
+                        formatPlayerTime(seekTargetTime);
+                }
+            }, 350);
+
+            updatePlayerSeekbar(seekTargetTime);
+        } catch (e) {
+            stopSeekHold();
+            console.log("[Bisnor TV] Seek hold error: " + e.message);
+        }
     }
 
-    if (!heroSelected) {
-        var container = document.getElementById(ROWS[selectedRow].listId);
-        var card = container.querySelector(
-            '.card[data-index="' + selected + '"]'
+    function stopSeekHold() {
+        if (!seekHoldTimer) return;
+
+        clearInterval(seekHoldTimer);
+        seekHoldTimer = null;
+
+        var target = seekTargetTime;
+        seekHoldDirection = 0;
+
+        if (playerPlaying && window.webapis && webapis.avplay) {
+            try {
+                var duration = webapis.avplay.getDuration();
+
+                if (duration > 0) {
+                    target = Math.max(0, Math.min(duration, target));
+                }
+
+                webapis.avplay.seekTo(
+                    target,
+                    function () {
+                        console.log("[Bisnor TV] Seek completed");
+                    },
+                    function (error) {
+                        console.log("[Bisnor TV] Seek error: " + error);
+                    },
+                );
+            } catch (e) {
+                console.log("[Bisnor TV] Seek error: " + e.message);
+            }
+        }
+
+        seekHoldDuration = 0;
+
+        // بعد از رها کردن دکمه، تایمر ۵ ثانیه‌ای از نو شروع شود
+        showPlayerFooter();
+    }
+    function updateSelection() {
+        if (lastFocusedCard) {
+            lastFocusedCard.classList.remove("active");
+            lastFocusedCard = null;
+        }
+
+        if (!heroSelected) {
+            var container = document.getElementById(ROWS[selectedRow].listId);
+            var card = container.querySelector(
+                '.card[data-index="' + selected + '"]',
+            );
+
+            if (card) {
+                card.classList.add("active");
+                lastFocusedCard = card;
+
+                var cardRect = card.getBoundingClientRect();
+                var containerRect = container.getBoundingClientRect();
+                var edgeSpace = container.clientWidth * 0.05;
+
+                var safeLeft = containerRect.left + edgeSpace;
+                var safeRight = containerRect.right - edgeSpace;
+
+                if (cardRect.left < safeLeft) {
+                    container.scrollLeft += cardRect.left - safeLeft;
+                } else if (cardRect.right > safeRight) {
+                    container.scrollLeft += cardRect.right - safeRight;
+                }
+            }
+        }
+
+        if (!detailOpen && ROWS[selectedRow].key === "movies" && currentMedia()) {
+            activeMedia = currentMedia();
+        }
+
+        heroOpen.classList.toggle(
+            "active",
+            heroSelected && heroActionSelected === 0,
         );
 
-        if (card) {
-            card.classList.add("active");
-            lastFocusedCard = card;
-
-            var cardRect = card.getBoundingClientRect();
-            var containerRect = container.getBoundingClientRect();
-            var edgeSpace = container.clientWidth * 0.05;
-
-            var safeLeft = containerRect.left + edgeSpace;
-            var safeRight = containerRect.right - edgeSpace;
-
-            if (cardRect.left < safeLeft) {
-                container.scrollLeft += cardRect.left - safeLeft;
-            } else if (cardRect.right > safeRight) {
-                container.scrollLeft += cardRect.right - safeRight;
-            }
-        }
+        searchOpenButton.classList.toggle(
+            "active",
+            heroSelected && heroActionSelected === 1,
+        );
     }
-
-    if (!detailOpen && ROWS[selectedRow].key === "movies" && currentMedia()) {
-        activeMedia = currentMedia();
-    }
-
-    heroOpen.classList.toggle(
-    "active",
-    heroSelected && heroActionSelected === 0
-    );
-
-    searchOpenButton.classList.toggle(
-        "active",
-        heroSelected && heroActionSelected === 1
-    );
-}
-
 
     function selectNearestInRow(targetRow) {
         var targetList = dataByRow[ROWS[targetRow].key];
@@ -1044,15 +1064,11 @@ function updateSelection() {
         }
 
         var oldList = currentList();
-        var ratio = oldList.length > 1
-            ? selected / (oldList.length - 1)
-            : 0;
+        var ratio = oldList.length > 1 ? selected / (oldList.length - 1) : 0;
 
         selectedRow = targetRow;
 
-        selected = Math.round(
-            ratio * Math.max(0, targetList.length - 1)
-        );
+        selected = Math.round(ratio * Math.max(0, targetList.length - 1));
 
         updateSelection();
 
@@ -1067,787 +1083,1158 @@ function updateSelection() {
         return true;
     }
 
-function loadSeriesSeasons(media) {
-    seriesSeasons = [];
-    selectedSeasonIndex = 0;
-    selectedQualityIndex = 0;
-    selectedEpisodeIndex = 0;
-
-    seasonList.innerHTML = "";
-    qualityList.innerHTML = "";
-    episodeList.innerHTML = "";
-
-    seriesSelector.style.display = "block";
-
-    seasonList.textContent = "در حال دریافت فصل‌ها...";
-    qualityList.textContent = "ابتدا یک فصل انتخاب کنید.";
-    episodeList.textContent = "ابتدا کیفیت را انتخاب کنید.";
-
-    var endpoint = "/api/season/by/serie/" + media.id + "/" + API_KEY + "/";
-
-    fetchEndpoint(endpoint, function (error, raw) {
-        if (!detailOpen || activeMedia !== media) return;
-
-        if (error) {
-            seasonList.textContent = "دریافت فصل‌ها ناموفق بود.";
-            return;
-        }
-
-        var rawSeasons;
-
-        try {
-            var parsedSeasons = typeof raw === "string"
-                ? JSON.parse(raw || "[]")
-                : raw;
-
-            rawSeasons = extractArray(parsedSeasons);
-        } catch (e) {
-            seasonList.textContent = "پردازش اطلاعات فصل‌ها ناموفق بود.";
-            console.log("[Bisnor TV] Season JSON error: " + e.message);
-            return;
-        }
-
-        var groupedSeasons = {};
-
-        for (var i = 0; i < rawSeasons.length; i++) {
-            var item = rawSeasons[i];
-            var title = item.title || "";
-
-            var match = title.match(
-                /^(.*?)\s+(360|480|720|1080|1440|2160)\s*(.*)$/i
-            );
-
-            var seasonTitle = match
-                ? match[1].trim()
-                : title.trim();
-
-            var qualityTitle = match
-                ? match[2] + (match[3] ? " " + match[3].trim() : "")
-                : "کیفیت پیش‌فرض";
-
-            if (!seasonTitle) {
-                seasonTitle = title;
-            }
-
-            var seasonKey = seasonTitle;
-
-            if (!groupedSeasons[seasonKey]) {
-                groupedSeasons[seasonKey] = {
-                    title: seasonTitle,
-                    qualities: []
-                };
-            }
-
-            groupedSeasons[seasonKey].qualities.push({
-                title: qualityTitle,
-                episodes: item.episodes || []
-            });
-        }
-
+    function loadSeriesSeasons(media) {
         seriesSeasons = [];
-
-        for (var key in groupedSeasons) {
-            if (groupedSeasons.hasOwnProperty(key)) {
-                seriesSeasons.push(groupedSeasons[key]);
-            }
-        }
+        selectedSeasonIndex = 0;
+        selectedQualityIndex = 0;
+        selectedEpisodeIndex = 0;
 
         seasonList.innerHTML = "";
+        qualityList.innerHTML = "";
+        episodeList.innerHTML = "";
 
-        if (!seriesSeasons.length) {
-            seasonList.textContent = "فصلی برای این سریال پیدا نشد.";
+        seriesSelector.style.display = "block";
+
+        seasonList.textContent = "در حال دریافت فصل‌ها...";
+        qualityList.textContent = "ابتدا یک فصل انتخاب کنید.";
+        episodeList.textContent = "ابتدا کیفیت را انتخاب کنید.";
+
+        var endpoint = "/api/season/by/serie/" + media.id + "/" + API_KEY + "/";
+
+        fetchEndpoint(endpoint, function (error, raw) {
+            if (!detailOpen || activeMedia !== media) return;
+
+            if (error) {
+                seasonList.textContent = "دریافت فصل‌ها ناموفق بود.";
+                return;
+            }
+
+            var rawSeasons;
+
+            try {
+                var parsedSeasons =
+                    typeof raw === "string" ? JSON.parse(raw || "[]") : raw;
+
+                rawSeasons = extractArray(parsedSeasons);
+            } catch (e) {
+                seasonList.textContent = "پردازش اطلاعات فصل‌ها ناموفق بود.";
+                console.log("[Bisnor TV] Season JSON error: " + e.message);
+                return;
+            }
+
+            var groupedSeasons = {};
+
+            for (var i = 0; i < rawSeasons.length; i++) {
+                var item = rawSeasons[i];
+                var title = item.title || "";
+
+                var match = title.match(
+                    /^(.*?)\s+(360|480|720|1080|1440|2160)\s*(.*)$/i,
+                );
+
+                var seasonTitle = match ? match[1].trim() : title.trim();
+
+                var qualityTitle = match
+                    ? match[2] + (match[3] ? " " + match[3].trim() : "")
+                    : "کیفیت پیش‌فرض";
+
+                if (!seasonTitle) {
+                    seasonTitle = title;
+                }
+
+                var seasonKey = seasonTitle;
+
+                if (!groupedSeasons[seasonKey]) {
+                    groupedSeasons[seasonKey] = {
+                        title: seasonTitle,
+                        qualities: [],
+                    };
+                }
+
+                groupedSeasons[seasonKey].qualities.push({
+                    title: qualityTitle,
+                    episodes: item.episodes || [],
+                });
+            }
+
+            seriesSeasons = [];
+
+            for (var key in groupedSeasons) {
+                if (groupedSeasons.hasOwnProperty(key)) {
+                    seriesSeasons.push(groupedSeasons[key]);
+                }
+            }
+
+            seasonList.innerHTML = "";
+
+            if (!seriesSeasons.length) {
+                seasonList.textContent = "فصلی برای این سریال پیدا نشد.";
+                return;
+            }
+
+            for (var j = 0; j < seriesSeasons.length; j++) {
+                (function (index) {
+                    var item = document.createElement("div");
+
+                    item.className = "selector-item";
+                    item.textContent = seriesSeasons[index].title;
+
+                    item.addEventListener("click", function () {
+                        detailFocusArea = "seasons";
+                        selectSeriesSeason(index);
+                    });
+
+                    seasonList.appendChild(item);
+                })(j);
+            }
+
+            detailFocusArea = "seasons";
+
+            selectSeriesSeason(0);
+            updateSeriesFocus();
+        });
+    }
+
+    function selectSeriesSeason(index) {
+        if (index < 0 || index >= seriesSeasons.length) return;
+
+        selectedSeasonIndex = index;
+        selectedQualityIndex = 0;
+        selectedEpisodeIndex = 0;
+
+        var seasonItems = seasonList.querySelectorAll(".selector-item");
+
+        for (var i = 0; i < seasonItems.length; i++) {
+            seasonItems[i].classList.toggle("active", i === index);
+        }
+
+        var qualities = seriesSeasons[index].qualities || [];
+
+        qualityList.innerHTML = "";
+        episodeList.innerHTML = "";
+
+        if (!qualities.length) {
+            qualityList.textContent = "کیفیتی برای این فصل موجود نیست.";
+            episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
+            updateSeriesFocus();
             return;
         }
 
-        for (var j = 0; j < seriesSeasons.length; j++) {
+        for (var j = 0; j < qualities.length; j++) {
+            (function (qualityIndex) {
+                var item = document.createElement("div");
+
+                item.className = "selector-item";
+                item.textContent = qualities[qualityIndex].title;
+
+                item.addEventListener("click", function () {
+                    detailFocusArea = "qualities";
+                    selectSeriesQuality(qualityIndex);
+                });
+
+                qualityList.appendChild(item);
+            })(j);
+        }
+
+        selectSeriesQuality(0);
+        updateSeriesFocus();
+    }
+
+    function selectSeriesQuality(index) {
+        if (!seriesSeasons[selectedSeasonIndex]) return;
+
+        var qualities = seriesSeasons[selectedSeasonIndex].qualities || [];
+
+        if (index < 0 || index >= qualities.length) return;
+
+        selectedQualityIndex = index;
+        selectedEpisodeIndex = 0;
+
+        var qualityItems = qualityList.querySelectorAll(".selector-item");
+
+        for (var i = 0; i < qualityItems.length; i++) {
+            qualityItems[i].classList.toggle("active", i === index);
+        }
+
+        var episodes = qualities[index].episodes || [];
+
+        episodeList.innerHTML = "";
+
+        if (!episodes.length) {
+            episodeList.textContent = "قسمتی برای این کیفیت موجود نیست.";
+            updateSeriesFocus();
+            return;
+        }
+
+        for (var j = 0; j < episodes.length; j++) {
+            (function (episodeIndex) {
+                var item = document.createElement("div");
+
+                item.className = "selector-item";
+                item.textContent =
+                    episodes[episodeIndex].title || "قسمت " + (episodeIndex + 1);
+
+                item.addEventListener("click", function () {
+                    selectedEpisodeIndex = episodeIndex;
+                    detailFocusArea = "episodes";
+                    updateSeriesFocus();
+                });
+
+                episodeList.appendChild(item);
+            })(j);
+        }
+
+        updateSeriesFocus();
+    }
+
+    function updateSeriesFocus() {
+        var seasonItems = seasonList.querySelectorAll(".selector-item");
+        var qualityItems = qualityList.querySelectorAll(".selector-item");
+        var episodeItems = episodeList.querySelectorAll(".selector-item");
+
+        for (var i = 0; i < seasonItems.length; i++) {
+            seasonItems[i].classList.toggle(
+                "focused",
+                detailFocusArea === "seasons" && i === selectedSeasonIndex,
+            );
+        }
+
+        for (var j = 0; j < qualityItems.length; j++) {
+            qualityItems[j].classList.toggle(
+                "focused",
+                detailFocusArea === "qualities" && j === selectedQualityIndex,
+            );
+        }
+
+        for (var k = 0; k < episodeItems.length; k++) {
+            episodeItems[k].classList.toggle(
+                "focused",
+                detailFocusArea === "episodes" && k === selectedEpisodeIndex,
+            );
+        }
+
+        updateDetailsSelection();
+    }
+
+    function getMovieQualityLabel(source) {
+        if (!source) return "تریلر";
+
+        var values = [
+            source.quality,
+            source.resolution,
+            source.name,
+            source.title,
+            source.label,
+        ];
+
+        var qualityRegex = /(2160|1440|1080|720|576|540|480|360)/i;
+
+        for (var i = 0; i < values.length; i++) {
+            if (values[i] === undefined || values[i] === null) continue;
+
+            var match = String(values[i]).match(qualityRegex);
+
+            if (match) {
+                return match[1] + "p";
+            }
+        }
+
+        if (source.url) {
+            var urlMatch = String(source.url).match(
+                /(?:^|[^0-9])(2160|1440|1080|720|576|540|480|360)\s*p?(?:[^0-9]|$)/i,
+            );
+
+            if (urlMatch) {
+                return urlMatch[1] + "p";
+            }
+        }
+
+        return "تریلر";
+    }
+
+    function loadMovieQualities(media) {
+        movieSources = [];
+        selectedMovieQualityIndex = 0;
+
+        movieQualityList.innerHTML = "";
+        movieQualitySelector.style.display = "block";
+
+        if (!media || !media.sources || !media.sources.length) {
+            movieQualityList.textContent = "کیفیتی برای این فیلم موجود نیست.";
+            detailFocusArea = "buttons";
+            return;
+        }
+
+        for (var i = 0; i < media.sources.length; i++) {
+            var source = media.sources[i];
+
+            if (source && source.url) {
+                movieSources.push(source);
+            }
+        }
+
+        if (!movieSources.length) {
+            movieQualityList.textContent = "لینک پخش برای این فیلم موجود نیست.";
+            detailFocusArea = "buttons";
+            return;
+        }
+
+        var bestIndex = 0;
+        var bestQuality = -1;
+
+        for (var j = 0; j < movieSources.length; j++) {
+            var label = getMovieQualityLabel(movieSources[j]);
+            var match = label.match(/\d+/);
+            var quality = match ? parseInt(match[0], 10) : 0;
+
+            if (quality > bestQuality) {
+                bestQuality = quality;
+                bestIndex = j;
+            }
+        }
+
+        selectedMovieQualityIndex = bestIndex;
+
+        for (var k = 0; k < movieSources.length; k++) {
             (function (index) {
                 var item = document.createElement("div");
 
                 item.className = "selector-item";
-                item.textContent = seriesSeasons[index].title;
+                item.textContent = getMovieQualityLabel(movieSources[index]);
 
                 item.addEventListener("click", function () {
-                    detailFocusArea = "seasons";
-                    selectSeriesSeason(index);
+                    selectedMovieQualityIndex = index;
+                    detailFocusArea = "movie-qualities";
+                    updateMovieQualityFocus();
                 });
 
-                seasonList.appendChild(item);
-            })(j);
+                movieQualityList.appendChild(item);
+            })(k);
         }
 
-        detailFocusArea = "seasons";
-
-        selectSeriesSeason(0);
-        updateSeriesFocus();
-    });
-}
-
-function selectSeriesSeason(index) {
-    if (index < 0 || index >= seriesSeasons.length) return;
-
-    selectedSeasonIndex = index;
-    selectedQualityIndex = 0;
-    selectedEpisodeIndex = 0;
-
-    var seasonItems = seasonList.querySelectorAll(".selector-item");
-
-    for (var i = 0; i < seasonItems.length; i++) {
-        seasonItems[i].classList.toggle("active", i === index);
+        detailFocusArea = "movie-qualities";
+        updateMovieQualityFocus();
     }
 
-    var qualities = seriesSeasons[index].qualities || [];
-
-    qualityList.innerHTML = "";
-    episodeList.innerHTML = "";
-
-    if (!qualities.length) {
-        qualityList.textContent = "کیفیتی برای این فصل موجود نیست.";
-        episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
-        updateSeriesFocus();
-        return;
-    }
-
-    for (var j = 0; j < qualities.length; j++) {
-        (function (qualityIndex) {
-            var item = document.createElement("div");
-
-            item.className = "selector-item";
-            item.textContent = qualities[qualityIndex].title;
-
-            item.addEventListener("click", function () {
-                detailFocusArea = "qualities";
-                selectSeriesQuality(qualityIndex);
-            });
-
-            qualityList.appendChild(item);
-        })(j);
-    }
-
-    selectSeriesQuality(0);
-    updateSeriesFocus();
-}
-
-function selectSeriesQuality(index) {
-    if (!seriesSeasons[selectedSeasonIndex]) return;
-
-    var qualities = seriesSeasons[selectedSeasonIndex].qualities || [];
-
-    if (index < 0 || index >= qualities.length) return;
-
-    selectedQualityIndex = index;
-    selectedEpisodeIndex = 0;
-
-    var qualityItems = qualityList.querySelectorAll(".selector-item");
-
-    for (var i = 0; i < qualityItems.length; i++) {
-        qualityItems[i].classList.toggle("active", i === index);
-    }
-
-    var episodes = qualities[index].episodes || [];
-
-    episodeList.innerHTML = "";
-
-    if (!episodes.length) {
-        episodeList.textContent = "قسمتی برای این کیفیت موجود نیست.";
-        updateSeriesFocus();
-        return;
-    }
-
-    for (var j = 0; j < episodes.length; j++) {
-        (function (episodeIndex) {
-            var item = document.createElement("div");
-
-            item.className = "selector-item";
-            item.textContent = episodes[episodeIndex].title ||
-                ("قسمت " + (episodeIndex + 1));
-
-            item.addEventListener("click", function () {
-                selectedEpisodeIndex = episodeIndex;
-                detailFocusArea = "episodes";
-                updateSeriesFocus();
-            });
-
-            episodeList.appendChild(item);
-        })(j);
-    }
-
-    updateSeriesFocus();
-}
-
-function updateSeriesFocus() {
-    var seasonItems = seasonList.querySelectorAll(".selector-item");
-    var qualityItems = qualityList.querySelectorAll(".selector-item");
-    var episodeItems = episodeList.querySelectorAll(".selector-item");
-
-    for (var i = 0; i < seasonItems.length; i++) {
-        seasonItems[i].classList.toggle(
-            "focused",
-            detailFocusArea === "seasons" && i === selectedSeasonIndex
-        );
-    }
-
-    for (var j = 0; j < qualityItems.length; j++) {
-        qualityItems[j].classList.toggle(
-            "focused",
-            detailFocusArea === "qualities" && j === selectedQualityIndex
-        );
-    }
-
-    for (var k = 0; k < episodeItems.length; k++) {
-        episodeItems[k].classList.toggle(
-            "focused",
-            detailFocusArea === "episodes" && k === selectedEpisodeIndex
-        );
-    }
-
-    updateDetailsSelection();
-}
-
-function getMovieQualityLabel(source) {
-    if (!source) return "تریلر";
-
-    var values = [
-        source.quality,
-        source.resolution,
-        source.name,
-        source.title,
-        source.label
-    ];
-
-    var qualityRegex = /(2160|1440|1080|720|576|540|480|360)/i;
-
-    for (var i = 0; i < values.length; i++) {
-        if (values[i] === undefined || values[i] === null) continue;
-
-        var match = String(values[i]).match(qualityRegex);
-
-        if (match) {
-            return match[1] + "p";
-        }
-    }
-
-    if (source.url) {
-        var urlMatch = String(source.url).match(
-            /(?:^|[^0-9])(2160|1440|1080|720|576|540|480|360)\s*p?(?:[^0-9]|$)/i
-        );
-
-        if (urlMatch) {
-            return urlMatch[1] + "p";
-        }
-    }
-
-    return "تریلر";
-}
-
-function loadMovieQualities(media) {
-    movieSources = [];
-    selectedMovieQualityIndex = 0;
-
-    movieQualityList.innerHTML = "";
-    movieQualitySelector.style.display = "block";
-
-    if (!media || !media.sources || !media.sources.length) {
-        movieQualityList.textContent = "کیفیتی برای این فیلم موجود نیست.";
-        detailFocusArea = "buttons";
-        return;
-    }
-
-    for (var i = 0; i < media.sources.length; i++) {
-        var source = media.sources[i];
-
-        if (source && source.url) {
-            movieSources.push(source);
-        }
-    }
-
-    if (!movieSources.length) {
-        movieQualityList.textContent = "لینک پخش برای این فیلم موجود نیست.";
-        detailFocusArea = "buttons";
-        return;
-    }
-
-    var bestIndex = 0;
-    var bestQuality = -1;
-
-    for (var j = 0; j < movieSources.length; j++) {
-        var label = getMovieQualityLabel(movieSources[j]);
-        var match = label.match(/\d+/);
-        var quality = match ? parseInt(match[0], 10) : 0;
-
-        if (quality > bestQuality) {
-            bestQuality = quality;
-            bestIndex = j;
-        }
-    }
-
-    selectedMovieQualityIndex = bestIndex;
-
-    for (var k = 0; k < movieSources.length; k++) {
-        (function (index) {
-            var item = document.createElement("div");
-
-            item.className = "selector-item";
-            item.textContent = getMovieQualityLabel(movieSources[index]);
-
-            item.addEventListener("click", function () {
-                selectedMovieQualityIndex = index;
-                detailFocusArea = "movie-qualities";
-                updateMovieQualityFocus();
-            });
-
-            movieQualityList.appendChild(item);
-        })(k);
-    }
-
-    detailFocusArea = "movie-qualities";
-    updateMovieQualityFocus();
-}
-
-function updateMovieQualityFocus() {
-    var items = movieQualityList.querySelectorAll(".selector-item");
-
-    for (var i = 0; i < items.length; i++) {
-        items[i].classList.toggle(
-            "active",
-            i === selectedMovieQualityIndex
-        );
-
-        items[i].classList.toggle(
-            "focused",
-            detailFocusArea === "movie-qualities" &&
-            i === selectedMovieQualityIndex
-        );
-    }
-
-    updateDetailsSelection();
-}
-
-function openDetails(media) {
-    media = media || currentMedia();
-
-    if (!media) return;
-
-    activeMedia = media;
-    detailOpen = true;
-    detailButtonSelected = 0;
-    detailFocusArea = "buttons";
-
-    detailTitle.textContent = media.title;
-
-    detailDescription.textContent = media.description ||
-        "توضیحات این عنوان موجود نیست.";
-
-    detailYear.textContent = media.year || "سال نامشخص";
-    detailGenre.textContent = media.genre || "ژانر نامشخص";
-
-    detailRating.textContent = media.imdb > 0
-        ? "★ IMDb " + media.imdb.toFixed(1)
-        : "IMDb نامشخص";
-
-    detailLabel.textContent = media.type === "serie"
-        ? "جزئیات سریال"
-        : "جزئیات فیلم";
-
-    details.style.display = "block";
-
-    var poster = media.image || media.cover || media.backdrop;
-    var backdrop = media.backdrop || media.cover || media.image;
-
-    detailPoster.style.backgroundImage = poster
-        ? "url('" + poster.replace(/'/g, "%27") + "')"
-        : "linear-gradient(145deg,#34394b,#171a24)";
-
-    detailBackdrop.style.backgroundImage = backdrop
-        ? "url('" + backdrop.replace(/'/g, "%27") + "')"
-        : "none";
-
-    if (media.type === "serie") {
-        movieQualitySelector.style.display = "none";
-        movieSources = [];
-        seriesSelector.style.display = "block";
-
-        loadSeriesSeasons(media);
-    } else {
-        seriesSelector.style.display = "none";
-        seriesSeasons = [];
-
-        loadMovieQualities(media);
-    }
-
-    updateDetailsSelection();
-}
-
-
-    function closeDetails() {
-    detailOpen = false;
-    details.style.display = "none";
-
-    if (returnToSearch) {
-        returnToSearch = false;
-
-        document.getElementById("app").style.display = "none";
-        searchScreen.style.display = "block";
-
-        searchOpen = true;
-        searchFocusArea = "results";
-
-        searchInput.blur();
-        updateSearchSelection();
-
-        return;
-    }
-
-    updateSelection();
-}
-
-var playerFooterTimer = null;
-
-function showPlayerFooter() {
-    var footer = document.querySelector(".player-footer");
-    var header = document.querySelector(".player-header");
-
-    if (!footer || !header || !playerOpen) return;
-
-    footer.classList.remove("hidden");
-    header.classList.remove("hidden");
-
-    if (playerFooterTimer) {
-        clearTimeout(playerFooterTimer);
-    }
-
-    playerFooterTimer = setTimeout(function () {
-        if (playerOpen) {
-            footer.classList.add("hidden");
-            header.classList.add("hidden");
-        }
-    }, 5000);
-}
-
-function hidePlayerFooter() {
-    var footer = document.querySelector(".player-footer");
-    var header = document.querySelector(".player-header");
-
-    if (footer) footer.classList.add("hidden");
-    if (header) header.classList.add("hidden");
-
-    if (playerFooterTimer) {
-        clearTimeout(playerFooterTimer);
-        playerFooterTimer = null;
-    }
-}
-
-
-function playMedia(media, useFirstSource, sourceOverride) {
-    if (!media || !media.sources || !media.sources.length) {
-        alert("لینک پخش برای این عنوان موجود نیست.");
-        return;
-    }
-
-    var selectedSource = sourceOverride || null;
-    var selectedQuality = -1;
-
-    if (!selectedSource) {
-        for (var i = 0; i < media.sources.length; i++) {
-            var source = media.sources[i];
-
-            if (!source || !source.url) continue;
-
-            if (useFirstSource) {
-                if (!selectedSource) {
-                    selectedSource = source;
-                }
-
-                continue;
-            }
-
-            var qualityLabel = getMovieQualityLabel(source);
-            var qualityMatch = qualityLabel.match(/\d+/);
-            var quality = qualityMatch
-                ? parseInt(qualityMatch[0], 10)
-                : 0;
-
-            if (!selectedSource || quality > selectedQuality) {
-                selectedQuality = quality;
-                selectedSource = source;
-            }
-        }
-    }
-
-    if (!selectedSource || !selectedSource.url) {
-        alert("کیفیت قابل پخش پیدا نشد.");
-        return;
-    }
-
-    if (!window.webapis || !webapis.avplay) {
-        alert("AVPlay در این دستگاه در دسترس نیست.");
-        return;
-    }
-
-    var playerScreen = document.getElementById("player-screen");
-    var playerTitle = document.getElementById("player-title");
-    var playerQuality = document.getElementById("player-quality");
-    var playerStatus = document.getElementById("player-status");
-
-    playerScreen.style.display = "block";
-
-    playerTitle.textContent = media.title;
-    playerQuality.textContent = getMovieQualityLabel(selectedSource);
-
-    playerStatus.textContent = "در حال اتصال به سرور پخش...";
-
-    document.getElementById("player-seekbar-progress").style.width = "0%";
-    document.getElementById("player-current-time").textContent = "00:00";
-    document.getElementById("player-duration").textContent = "00:00";
-
-    playerOpen = true;
-    playerPlaying = false;
-
-    showPlayerFooter();
-
-    try {
-        var avPlayerElement = document.getElementById("av-player");
-
-        if (!avPlayerElement) {
-            avPlayerElement = document.createElement("object");
-            avPlayerElement.id = "av-player";
-            avPlayerElement.type = "application/avplayer";
-            avPlayerElement.className = "av-player-surface";
-
-            playerScreen.insertBefore(
-                avPlayerElement,
-                playerScreen.firstChild
+    function updateMovieQualityFocus() {
+        var items = movieQualityList.querySelectorAll(".selector-item");
+
+        for (var i = 0; i < items.length; i++) {
+            items[i].classList.toggle("active", i === selectedMovieQualityIndex);
+
+            items[i].classList.toggle(
+                "focused",
+                detailFocusArea === "movie-qualities" &&
+                i === selectedMovieQualityIndex,
             );
         }
 
-        var screenWidth = document.documentElement.clientWidth;
-        var ratio = 1920 / screenWidth;
+        updateDetailsSelection();
+    }
 
-        avPlayerElement.style.position = "absolute";
-        avPlayerElement.style.left = "0";
-        avPlayerElement.style.top = "0";
-        avPlayerElement.style.width = "100vw";
-        avPlayerElement.style.height = "100vh";
-        avPlayerElement.style.zIndex = "1";
+    function openDetails(media) {
+        media = media || currentMedia();
 
-        webapis.avplay.open(selectedSource.url);
+        if (!media) return;
 
-        webapis.avplay.setDisplayRect(
-            0,
-            0,
-            Math.round(screenWidth * ratio),
-            Math.round(document.documentElement.clientHeight * ratio)
-        );
+        activeMedia = media;
+        detailOpen = true;
+        detailButtonSelected = 0;
+        detailFocusArea = "buttons";
 
-        webapis.avplay.setDisplayMethod(
-            "PLAYER_DISPLAY_MODE_LETTER_BOX"
-        );
+        detailTitle.textContent = media.title;
 
-        webapis.avplay.setListener({
-            onbufferingstart: function () {
-                playerStatus.textContent = "در حال بارگذاری ویدئو...";
-            },
+        detailDescription.textContent =
+            media.description || "توضیحات این عنوان موجود نیست.";
 
-            onbufferingprogress: function (percent) {
-                playerStatus.textContent =
-                    "در حال بارگذاری ویدئو... " + percent + "%";
-            },
+        detailYear.textContent = media.year || "سال نامشخص";
+        detailGenre.textContent = media.genre || "ژانر نامشخص";
 
-            onbufferingcomplete: function () {
-                playerStatus.textContent = "";
-            },
+        detailRating.textContent =
+            media.imdb > 0 ? "★ IMDb " + media.imdb.toFixed(1) : "IMDb نامشخص";
 
-            oncurrentplaytime: function (currentTime) {
-                if (currentTime > 0) {
-                    playerStatus.textContent = "";
+        detailLabel.textContent =
+            media.type === "serie" ? "جزئیات سریال" : "جزئیات فیلم";
 
-                    if (!seekHoldTimer) {
-                        updatePlayerSeekbar(currentTime);
+        details.style.display = "block";
+
+        var poster = media.image || media.cover || media.backdrop;
+        var backdrop = media.backdrop || media.cover || media.image;
+
+        detailPoster.style.backgroundImage = poster
+            ? "url('" + poster.replace(/'/g, "%27") + "')"
+            : "linear-gradient(145deg,#34394b,#171a24)";
+
+        detailBackdrop.style.backgroundImage = backdrop
+            ? "url('" + backdrop.replace(/'/g, "%27") + "')"
+            : "none";
+
+        if (media.type === "serie") {
+            movieQualitySelector.style.display = "none";
+            movieSources = [];
+            seriesSelector.style.display = "block";
+
+            loadSeriesSeasons(media);
+        } else {
+            seriesSelector.style.display = "none";
+            seriesSeasons = [];
+
+            loadMovieQualities(media);
+        }
+
+        updateDetailsSelection();
+    }
+
+    function closeDetails() {
+        detailOpen = false;
+        details.style.display = "none";
+
+        if (returnToSearch) {
+            returnToSearch = false;
+
+            document.getElementById("app").style.display = "none";
+            searchScreen.style.display = "block";
+
+            searchOpen = true;
+            searchFocusArea = "results";
+
+            searchInput.blur();
+            updateSearchSelection();
+
+            return;
+        }
+
+        updateSelection();
+    }
+
+    var playerFooterTimer = null;
+
+    function showPlayerFooter() {
+        var footer = document.querySelector(".player-footer");
+        var header = document.querySelector(".player-header");
+
+        if (!footer || !header || !playerOpen) return;
+
+        footer.classList.remove("hidden");
+        header.classList.remove("hidden");
+
+        if (playerFooterTimer) {
+            clearTimeout(playerFooterTimer);
+        }
+
+        playerFooterTimer = setTimeout(function () {
+            if (playerOpen) {
+                footer.classList.add("hidden");
+                header.classList.add("hidden");
+            }
+        }, 5000);
+    }
+
+    function hidePlayerFooter() {
+        var footer = document.querySelector(".player-footer");
+        var header = document.querySelector(".player-header");
+
+        if (footer) footer.classList.add("hidden");
+        if (header) header.classList.add("hidden");
+
+        if (playerFooterTimer) {
+            clearTimeout(playerFooterTimer);
+            playerFooterTimer = null;
+        }
+    }
+
+    function playMedia(media, useFirstSource, sourceOverride) {
+        if (!media || !media.sources || !media.sources.length) {
+            alert("لینک پخش برای این عنوان موجود نیست.");
+            return;
+        }
+
+        var selectedSource = sourceOverride || null;
+        var selectedQuality = -1;
+
+        if (!selectedSource) {
+            for (var i = 0; i < media.sources.length; i++) {
+                var source = media.sources[i];
+
+                if (!source || !source.url) continue;
+
+                if (useFirstSource) {
+                    if (!selectedSource) {
+                        selectedSource = source;
                     }
+
+                    continue;
                 }
-            },
 
-            onstreamcompleted: function () {
-                closePlayer();
-            },
+                var qualityLabel = getMovieQualityLabel(source);
+                var qualityMatch = qualityLabel.match(/\d+/);
+                var quality = qualityMatch ? parseInt(qualityMatch[0], 10) : 0;
 
-            onerror: function (error) {
-                playerStatus.textContent =
-                    "خطا در پخش ویدئو: " + error;
-
-                console.log("[Bisnor TV] AVPlay error: " + error);
+                if (!selectedSource || quality > selectedQuality) {
+                    selectedQuality = quality;
+                    selectedSource = source;
+                }
             }
-        });
+        }
 
-        webapis.avplay.prepareAsync(
-            function () {
-                try {
+        if (!selectedSource || !selectedSource.url) {
+            alert("کیفیت قابل پخش پیدا نشد.");
+            return;
+        }
+
+        if (!window.webapis || !webapis.avplay) {
+            alert("AVPlay در این دستگاه در دسترس نیست.");
+            return;
+        }
+
+        var playerScreen = document.getElementById("player-screen");
+        var playerTitle = document.getElementById("player-title");
+        var playerQuality = document.getElementById("player-quality");
+        var playerStatus = document.getElementById("player-status");
+
+        playerScreen.style.display = "block";
+
+        playerTitle.textContent = media.title;
+        playerQuality.textContent = getMovieQualityLabel(selectedSource);
+
+        playerStatus.textContent = "در حال اتصال به سرور پخش...";
+
+        document.getElementById("player-seekbar-progress").style.width = "0%";
+        document.getElementById("player-current-time").textContent = "00:00";
+        document.getElementById("player-duration").textContent = "00:00";
+
+        playerOpen = true;
+        playerPlaying = false;
+
+        showPlayerFooter();
+
+        try {
+            var avPlayerElement = document.getElementById("av-player");
+
+            if (!avPlayerElement) {
+                avPlayerElement = document.createElement("object");
+                avPlayerElement.id = "av-player";
+                avPlayerElement.type = "application/avplayer";
+                avPlayerElement.className = "av-player-surface";
+
+                playerScreen.insertBefore(avPlayerElement, playerScreen.firstChild);
+            }
+
+            var screenWidth = document.documentElement.clientWidth;
+            var ratio = 1920 / screenWidth;
+
+            avPlayerElement.style.position = "absolute";
+            avPlayerElement.style.left = "0";
+            avPlayerElement.style.top = "0";
+            avPlayerElement.style.width = "100vw";
+            avPlayerElement.style.height = "100vh";
+            avPlayerElement.style.zIndex = "1";
+
+            webapis.avplay.open(selectedSource.url);
+
+            webapis.avplay.setDisplayRect(
+                0,
+                0,
+                Math.round(screenWidth * ratio),
+                Math.round(document.documentElement.clientHeight * ratio),
+            );
+
+            webapis.avplay.setDisplayMethod("PLAYER_DISPLAY_MODE_LETTER_BOX");
+
+            webapis.avplay.setListener({
+                onbufferingstart: function () {
+                    playerStatus.textContent = "در حال بارگذاری ویدئو...";
+                },
+
+                onbufferingprogress: function (percent) {
+                    playerStatus.textContent =
+                        "در حال بارگذاری ویدئو... " + percent + "%";
+                },
+
+                onbufferingcomplete: function () {
                     playerStatus.textContent = "";
+                },
 
-                    webapis.avplay.play();
-                    playerPlaying = true;
+                oncurrentplaytime: function (currentTime) {
+                    if (currentTime > 0) {
+                        playerStatus.textContent = "";
 
-                } catch (e) {
-                    playerStatus.textContent = "خطا در شروع پخش.";
+                        if (!seekHoldTimer) {
+                            updatePlayerSeekbar(currentTime);
+                        }
+                    }
+                },
 
-                    console.log(
-                        "[Bisnor TV] Play error: " + e.message
-                    );
+                onstreamcompleted: function () {
+                    closePlayer();
+                },
+
+                onerror: function (error) {
+                    playerStatus.textContent = "خطا در پخش ویدئو: " + error;
+
+                    console.log("[Bisnor TV] AVPlay error: " + error);
+                },
+            });
+
+            webapis.avplay.prepareAsync(
+                function () {
+                    try {
+                        playerStatus.textContent = "";
+
+                        webapis.avplay.play();
+                        playerPlaying = true;
+                    } catch (e) {
+                        playerStatus.textContent = "خطا در شروع پخش.";
+
+                        console.log("[Bisnor TV] Play error: " + e.message);
+                    }
+                },
+
+                function (error) {
+                    playerStatus.textContent = "آماده‌سازی ویدئو ناموفق بود.";
+
+                    console.log("[Bisnor TV] Prepare error: " + error);
+                },
+            );
+        } catch (e) {
+            playerStatus.textContent = "خطا در راه‌اندازی پخش.";
+
+            console.log("[Bisnor TV] Player error: " + e.message);
+        }
+    }
+
+    function closePlayer() {
+        try {
+            if (window.webapis && webapis.avplay) {
+                var state = webapis.avplay.getState();
+
+                if (state !== "NONE") {
+                    webapis.avplay.stop();
+                    webapis.avplay.close();
                 }
-            },
-
-            function (error) {
-                playerStatus.textContent =
-                    "آماده‌سازی ویدئو ناموفق بود.";
-
-                console.log(
-                    "[Bisnor TV] Prepare error: " + error
-                );
             }
-        );
+        } catch (e) {
+            console.log("[Bisnor TV] Close player: " + e.message);
+        }
+        hidePlayerFooter();
+        document.getElementById("player-screen").style.display = "none";
 
-    } catch (e) {
-        playerStatus.textContent = "خطا در راه‌اندازی پخش.";
-
-        console.log(
-            "[Bisnor TV] Player error: " + e.message
-        );
+        playerOpen = false;
+        playerPlaying = false;
     }
-}
 
+    function moveSearchSelection(direction) {
+        var cards = searchResultsContainer.querySelectorAll(".card");
+        var currentCard = cards[selectedSearchIndex];
 
-function closePlayer() {
-    try {
-        if (window.webapis && webapis.avplay) {
-            var state = webapis.avplay.getState();
+        if (!currentCard) return false;
 
-            if (state !== "NONE") {
-                webapis.avplay.stop();
-                webapis.avplay.close();
+        var currentRect = currentCard.getBoundingClientRect();
+        var currentX = currentRect.left + currentRect.width / 2;
+        var currentY = currentRect.top + currentRect.height / 2;
+
+        var bestIndex = -1;
+        var bestScore = Infinity;
+
+        for (var i = 0; i < cards.length; i++) {
+            if (i === selectedSearchIndex) continue;
+
+            var rect = cards[i].getBoundingClientRect();
+            var x = rect.left + rect.width / 2;
+            var y = rect.top + rect.height / 2;
+
+            var dx = x - currentX;
+            var dy = y - currentY;
+            var primary = 0;
+            var secondary = 0;
+
+            if (direction === "left") {
+                if (dx >= -5) continue;
+                primary = Math.abs(dx);
+                secondary = Math.abs(dy);
+            } else if (direction === "right") {
+                if (dx <= 5) continue;
+                primary = Math.abs(dx);
+                secondary = Math.abs(dy);
+            } else if (direction === "up") {
+                if (dy >= -5) continue;
+                primary = Math.abs(dy);
+                secondary = Math.abs(dx);
+            } else if (direction === "down") {
+                if (dy <= 5) continue;
+                primary = Math.abs(dy);
+                secondary = Math.abs(dx);
+            }
+
+            var score = primary + secondary * 2;
+
+            if (score < bestScore) {
+                bestScore = score;
+                bestIndex = i;
             }
         }
-    } catch (e) {
-        console.log(
-            "[Bisnor TV] Close player: " + e.message
-        );
-    }
-hidePlayerFooter();
-    document.getElementById("player-screen").style.display = "none";
 
-    playerOpen = false;
-    playerPlaying = false;
-}
+        if (bestIndex === -1) return false;
 
+        selectedSearchIndex = bestIndex;
+        updateSearchSelection();
 
-function moveSearchSelection(direction) {
-    var cards = searchResultsContainer.querySelectorAll(".card");
-    var currentCard = cards[selectedSearchIndex];
-
-    if (!currentCard) return false;
-
-    var currentRect = currentCard.getBoundingClientRect();
-    var currentX = currentRect.left + currentRect.width / 2;
-    var currentY = currentRect.top + currentRect.height / 2;
-
-    var bestIndex = -1;
-    var bestScore = Infinity;
-
-    for (var i = 0; i < cards.length; i++) {
-        if (i === selectedSearchIndex) continue;
-
-        var rect = cards[i].getBoundingClientRect();
-        var x = rect.left + rect.width / 2;
-        var y = rect.top + rect.height / 2;
-
-        var dx = x - currentX;
-        var dy = y - currentY;
-        var primary = 0;
-        var secondary = 0;
-
-        if (direction === "left") {
-            if (dx >= -5) continue;
-            primary = Math.abs(dx);
-            secondary = Math.abs(dy);
-        } else if (direction === "right") {
-            if (dx <= 5) continue;
-            primary = Math.abs(dx);
-            secondary = Math.abs(dy);
-        } else if (direction === "up") {
-            if (dy >= -5) continue;
-            primary = Math.abs(dy);
-            secondary = Math.abs(dx);
-        } else if (direction === "down") {
-            if (dy <= 5) continue;
-            primary = Math.abs(dy);
-            secondary = Math.abs(dx);
-        }
-
-        var score = primary + secondary * 2;
-
-        if (score < bestScore) {
-            bestScore = score;
-            bestIndex = i;
-        }
+        return true;
     }
 
-    if (bestIndex === -1) return false;
+    function handleRemote(event) {
+        var key = event.key || "";
+        var code = event.keyCode || event.which || 0;
 
-    selectedSearchIndex = bestIndex;
-    updateSearchSelection();
+        var isLeft = key === "ArrowLeft" || code === 37;
+        var isRight = key === "ArrowRight" || code === 39;
+        var isUp = key === "ArrowUp" || code === 38;
+        var isDown = key === "ArrowDown" || code === 40;
 
-    return true;
-}
+        var isOK =
+            key === "Enter" ||
+            key === "Accept" ||
+            key === "Select" ||
+            code === 13 ||
+            code === 23;
 
-function handleRemote(event) {
-    var key = event.key || "";
-    var code = event.keyCode || event.which || 0;
+        var isBack =
+            key === "Escape" ||
+            key === "Back" ||
+            key === "Backspace" ||
+            code === 10009 ||
+            code === 461 ||
+            code === 27 ||
+            code === 8;
 
-    var isLeft = key === "ArrowLeft" || code === 37;
-    var isRight = key === "ArrowRight" || code === 39;
-    var isUp = key === "ArrowUp" || code === 38;
-    var isDown = key === "ArrowDown" || code === 40;
+        if (searchOpen && code === 65376) {
+            searchInput.blur();
+            searchMedia(searchInput.value);
+            return;
+        }
+        if (searchOpen) {
+            if (isBack) {
+                var isBackspace = key === "Backspace" || code === 8;
 
-    var isOK = key === "Enter" ||
-               key === "Accept" ||
-               key === "Select" ||
-               code === 13 ||
-               code === 23;
+                if (
+                    isBackspace &&
+                    searchFocusArea === "input" &&
+                    searchInput.value.length > 0
+                ) {
+                    return;
+                }
 
-    var isBack = key === "Escape" ||
-                 key === "Back" ||
-                 key === "Backspace" ||
-                 code === 10009 ||
-                 code === 461 ||
-                 code === 27 ||
-                 code === 8;
-
-    if (searchOpen && code === 65376) {
-        searchInput.blur();
-        searchMedia(searchInput.value);
-        return;
-    }             
-    if (searchOpen) {
-        if (isBack) {
-            var isBackspace = key === "Backspace" || code === 8;
-
-            if (
-                isBackspace &&
-                searchFocusArea === "input" &&
-                searchInput.value.length > 0
-            ) {
+                event.preventDefault();
+                event.stopPropagation();
+                closeSearch();
                 return;
+            }
+
+            if (searchFocusArea === "input") {
+                if (isDown && searchResults.length) {
+                    searchFocusArea = "results";
+                    selectedSearchIndex = 0;
+                    updateSearchSelection();
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isOK) {
+                    if (document.activeElement !== searchInput) {
+                        searchInput.focus();
+                    }
+
+                    return;
+                }
+
+                return;
+            }
+
+            if (searchFocusArea === "results") {
+                if (isUp) {
+                    var movedUp = moveSearchSelection("up");
+
+                    if (!movedUp) {
+                        searchFocusArea = "input";
+                        searchInput.focus();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isDown) {
+                    moveSearchSelection("down");
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isLeft) {
+                    moveSearchSelection("left");
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isRight) {
+                    moveSearchSelection("right");
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isOK) {
+                    openSearchResult(selectedSearchIndex);
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+        }
+        if (playerOpen) {
+            if (isBack) {
+                event.preventDefault();
+                event.stopPropagation();
+                closePlayer();
+                return;
+            }
+
+            if (isUp) {
+                event.preventDefault();
+                event.stopPropagation();
+                showPlayerFooter();
+                return;
+            }
+
+            if (isLeft || isRight) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                startSeekHold(isRight);
+                return;
+            }
+
+            return;
+        }
+
+        if (detailOpen) {
+            if (isBack) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                if (detailFocusArea === "episodes") {
+                    detailFocusArea = "qualities";
+                    updateSeriesFocus();
+                } else if (detailFocusArea === "qualities") {
+                    detailFocusArea = "seasons";
+                    updateSeriesFocus();
+                } else {
+                    closeDetails();
+                }
+
+                return;
+            }
+
+            var season = seriesSeasons[selectedSeasonIndex];
+            var qualities = season ? season.qualities || [] : [];
+            var quality = qualities[selectedQualityIndex];
+            var episodes = quality ? quality.episodes || [] : [];
+
+            if (detailFocusArea === "movie-qualities") {
+                if (isLeft || isRight) {
+                    var nextMovieQuality = selectedMovieQualityIndex + (isLeft ? 1 : -1);
+
+                    if (nextMovieQuality >= 0 && nextMovieQuality < movieSources.length) {
+                        selectedMovieQualityIndex = nextMovieQuality;
+                    }
+
+                    updateMovieQualityFocus();
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isDown) {
+                    detailFocusArea = "buttons";
+                    detailButtonSelected = 0;
+
+                    updateMovieQualityFocus();
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isOK) {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    if (movieSources[selectedMovieQualityIndex]) {
+                        playMedia(
+                            activeMedia,
+                            false,
+                            movieSources[selectedMovieQualityIndex],
+                        );
+                    }
+
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            if (isOK && detailFocusArea === "episodes") {
+                event.preventDefault();
+                event.stopPropagation();
+
+                var selectedEpisode = episodes[selectedEpisodeIndex];
+
+                if (
+                    !selectedEpisode ||
+                    !selectedEpisode.sources ||
+                    !selectedEpisode.sources.length
+                ) {
+                    alert("لینک پخش این قسمت موجود نیست.");
+                    return;
+                }
+
+                var episodeMedia = {
+                    title: activeMedia.title + " - " + selectedEpisode.title,
+                    sources: selectedEpisode.sources,
+                };
+
+                playMedia(episodeMedia, true);
+                return;
+            }
+
+            if (detailFocusArea === "seasons") {
+                if (isLeft || isRight) {
+                    var nextSeason = selectedSeasonIndex + (isLeft ? 1 : -1);
+
+                    if (nextSeason >= 0 && nextSeason < seriesSeasons.length) {
+                        selectedSeasonIndex = nextSeason;
+                        updateSeriesFocus();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isUp || isDown) {
+                    var seasonTarget = moveSelectorGridSelection(
+                        seasonList,
+                        selectedSeasonIndex,
+                        isUp ? "up" : "down",
+                    );
+
+                    if (seasonTarget >= 0) {
+                        selectedSeasonIndex = seasonTarget;
+                        updateSeriesFocus();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isOK) {
+                    selectSeriesSeason(selectedSeasonIndex);
+                    detailFocusArea = "qualities";
+                    updateSeriesFocus();
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+            }
+
+            if (detailFocusArea === "qualities") {
+                if (isLeft || isRight) {
+                    var nextQuality = selectedQualityIndex + (isLeft ? 1 : -1);
+
+                    if (nextQuality >= 0 && nextQuality < qualities.length) {
+                        selectedQualityIndex = nextQuality;
+                        updateSeriesFocus();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isUp || isDown) {
+                    var qualityTarget = moveSelectorGridSelection(
+                        qualityList,
+                        selectedQualityIndex,
+                        isUp ? "up" : "down",
+                    );
+
+                    if (qualityTarget >= 0) {
+                        selectedQualityIndex = qualityTarget;
+                        updateSeriesFocus();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isOK) {
+                    selectSeriesQuality(selectedQualityIndex);
+                    detailFocusArea = "episodes";
+                    updateSeriesFocus();
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+            }
+            if (detailFocusArea === "episodes") {
+                if (isLeft || isRight) {
+                    var nextEpisode = selectedEpisodeIndex + (isLeft ? 1 : -1);
+
+                    if (nextEpisode >= 0 && nextEpisode < episodes.length) {
+                        selectedEpisodeIndex = nextEpisode;
+                    }
+
+                    updateSeriesFocus();
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isUp) {
+                    var movedEpisodeUp = moveEpisodeSelection("up");
+
+                    if (!movedEpisodeUp) {
+                        detailFocusArea = "qualities";
+                        updateSeriesFocus();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isDown) {
+                    var movedEpisodeDown = moveEpisodeSelection("down");
+
+                    if (!movedEpisodeDown) {
+                        detailFocusArea = "buttons";
+                        detailButtonSelected = 0;
+                        updateSeriesFocus();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+            }
+
+            if (detailFocusArea === "buttons") {
+                if (isLeft || isRight) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isUp && activeMedia) {
+                    if (activeMedia.type === "serie") {
+                        if (episodes.length) {
+                            detailFocusArea = "episodes";
+                        } else if (qualities.length) {
+                            detailFocusArea = "qualities";
+                        } else if (seriesSeasons.length) {
+                            detailFocusArea = "seasons";
+                        }
+
+                        updateSeriesFocus();
+                    } else if (movieSources.length) {
+                        detailFocusArea = "movie-qualities";
+                        updateMovieQualityFocus();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isOK) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeDetails();
+                    return;
+                }
             }
 
             event.preventDefault();
             event.stopPropagation();
-            closeSearch();
             return;
         }
 
-    if (searchFocusArea === "input") {
-        if (isDown && searchResults.length) {
-            searchFocusArea = "results";
-            selectedSearchIndex = 0;
-            updateSearchSelection();
+        if (isBack) return;
+
+        if (isLeft || isRight) {
+            if (heroSelected) {
+                heroActionSelected = heroActionSelected === 0 ? 1 : 0;
+                updateSelection();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            var list = currentList();
+            var next = selected + (isLeft ? 1 : -1);
+
+            if (next >= 0 && next < list.length) {
+                selected = next;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            updateSelection();
+            return;
+        }
+
+        if (isUp || isDown) {
+            if (heroSelected && isDown) {
+                heroSelected = false;
+                selectedRow = 0;
+                selected = 0;
+
+                updateSelection();
+            } else if (!heroSelected && isUp && selectedRow === 0) {
+                heroSelected = true;
+
+                updateSelection();
+
+                document.getElementById("app").scrollTop = 0;
+            } else if (!heroSelected) {
+                var targetRow = selectedRow + (isDown ? 1 : -1);
+
+                if (targetRow >= 0 && targetRow < ROWS.length) {
+                    selectNearestInRow(targetRow);
+                }
+            }
 
             event.preventDefault();
             event.stopPropagation();
@@ -1855,413 +2242,22 @@ function handleRemote(event) {
         }
 
         if (isOK) {
-            if (document.activeElement !== searchInput) {
-                searchInput.focus();
-            }
-
-            return;
-        }
-
-        return;
-    }
-
-    if (searchFocusArea === "results") {
-    if (isUp) {
-        var movedUp = moveSearchSelection("up");
-
-        if (!movedUp) {
-            searchFocusArea = "input";
-            searchInput.focus();
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isDown) {
-        moveSearchSelection("down");
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isLeft) {
-        moveSearchSelection("left");
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isRight) {
-        moveSearchSelection("right");
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isOK) {
-        openSearchResult(selectedSearchIndex);
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    return;
-}
-}
-    if (playerOpen) {
-        if (isBack) {
-            event.preventDefault();
-            event.stopPropagation();
-            closePlayer();
-            return;
-        }
-
-        if (isUp) {
-            event.preventDefault();
-            event.stopPropagation();
-            showPlayerFooter();
-            return;
-        }
-
-        if (isLeft || isRight) {
             event.preventDefault();
             event.stopPropagation();
 
-            startSeekHold(isRight);
-            return;
-        }
-
-        return;
-    }
-
-    if (detailOpen) {
-        if (isBack) {
-            event.preventDefault();
-            event.stopPropagation();
-            closeDetails();
-            return;
-        }
-
-        var season = seriesSeasons[selectedSeasonIndex];
-        var qualities = season ? season.qualities || [] : [];
-        var quality = qualities[selectedQualityIndex];
-        var episodes = quality ? quality.episodes || [] : [];
-
-        if (detailFocusArea === "movie-qualities") {
-            if (isLeft || isRight) {
-                var nextMovieQuality = selectedMovieQualityIndex +
-                    (isLeft ? 1 : -1);
-
-                if (
-                    nextMovieQuality >= 0 &&
-                    nextMovieQuality < movieSources.length
-                ) {
-                    selectedMovieQualityIndex = nextMovieQuality;
+            if (heroSelected) {
+                if (heroActionSelected === 0) {
+                    openDetails(heroMedia);
+                } else {
+                    openSearch();
                 }
-
-                updateMovieQualityFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-
-            if (isDown) {
-                detailFocusArea = "buttons";
-                detailButtonSelected = 0;
-
-                updateMovieQualityFocus();
-
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-
-            if (isOK) {
-                event.preventDefault();
-                event.stopPropagation();
-
-                if (movieSources[selectedMovieQualityIndex]) {
-                    playMedia(
-                        activeMedia,
-                        false,
-                        movieSources[selectedMovieQualityIndex]
-                    );
-                }
-
-                return;
-            }
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-
-        if (isOK && detailFocusArea === "episodes") {
-            event.preventDefault();
-            event.stopPropagation();
-
-            var selectedEpisode = episodes[selectedEpisodeIndex];
-
-            if (
-                !selectedEpisode ||
-                !selectedEpisode.sources ||
-                !selectedEpisode.sources.length
-            ) {
-                alert("لینک پخش این قسمت موجود نیست.");
-                return;
-            }
-
-            var episodeMedia = {
-                title: activeMedia.title + " - " + selectedEpisode.title,
-                sources: selectedEpisode.sources
-            };
-
-            playMedia(episodeMedia, true);
-            return;
-        }
-
-        if (detailFocusArea === "seasons") {
-    if (isLeft || isRight) {
-        var nextSeason = selectedSeasonIndex + (isLeft ? 1 : -1);
-
-        if (nextSeason >= 0 && nextSeason < seriesSeasons.length) {
-            selectSeriesSeason(nextSeason);
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isUp || isDown) {
-        var seasonTarget = moveSelectorGridSelection(
-            seasonList,
-            selectedSeasonIndex,
-            isUp ? "up" : "down"
-        );
-
-        if (seasonTarget >= 0) {
-            selectSeriesSeason(seasonTarget);
-        } else if (isDown && qualities.length) {
-            detailFocusArea = "qualities";
-            updateSeriesFocus();
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-}
-
-        if (detailFocusArea === "qualities") {
-    if (isLeft || isRight) {
-        var nextQuality = selectedQualityIndex + (isLeft ? 1 : -1);
-
-        if (nextQuality >= 0 && nextQuality < qualities.length) {
-            selectSeriesQuality(nextQuality);
-        }
-
-        updateSeriesFocus();
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isUp || isDown) {
-        var qualityTarget = moveSelectorGridSelection(
-            qualityList,
-            selectedQualityIndex,
-            isUp ? "up" : "down"
-        );
-
-        if (qualityTarget >= 0) {
-            selectSeriesQuality(qualityTarget);
-        } else if (isUp) {
-            detailFocusArea = "seasons";
-            updateSeriesFocus();
-        } else if (isDown && episodes.length) {
-            detailFocusArea = "episodes";
-            updateSeriesFocus();
-        } else if (isDown) {
-            detailFocusArea = "buttons";
-            detailButtonSelected = 0;
-            updateSeriesFocus();
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-}
-
-        if (detailFocusArea === "episodes") {
-    if (isLeft || isRight) {
-        var nextEpisode = selectedEpisodeIndex + (isLeft ? 1 : -1);
-
-        if (
-            nextEpisode >= 0 &&
-            nextEpisode < episodes.length
-        ) {
-            selectedEpisodeIndex = nextEpisode;
-        }
-
-        updateSeriesFocus();
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isUp) {
-        var movedEpisodeUp = moveEpisodeSelection("up");
-
-        if (!movedEpisodeUp) {
-            detailFocusArea = "qualities";
-            updateSeriesFocus();
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isDown) {
-        var movedEpisodeDown = moveEpisodeSelection("down");
-
-        if (!movedEpisodeDown) {
-            detailFocusArea = "buttons";
-            detailButtonSelected = 0;
-            updateSeriesFocus();
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-}
-
-        if (detailFocusArea === "buttons") {
-    if (isLeft || isRight) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isUp && activeMedia) {
-        if (activeMedia.type === "serie") {
-            if (episodes.length) {
-                detailFocusArea = "episodes";
-            } else if (qualities.length) {
-                detailFocusArea = "qualities";
-            } else if (seriesSeasons.length) {
-                detailFocusArea = "seasons";
-            }
-
-            updateSeriesFocus();
-        } else if (movieSources.length) {
-            detailFocusArea = "movie-qualities";
-            updateMovieQualityFocus();
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isOK) {
-        event.preventDefault();
-        event.stopPropagation();
-        closeDetails();
-        return;
-    }
-}
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isBack) return;
-
-    if (isLeft || isRight) {
-        if (heroSelected) {
-            heroActionSelected = heroActionSelected === 0 ? 1 : 0;
-            updateSelection();
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
-
-        var list = currentList();
-        var next = selected + (isLeft ? 1 : -1);
-
-        if (next >= 0 && next < list.length) {
-            selected = next;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        updateSelection();
-        return;
-    }
-
-    if (isUp || isDown) {
-        if (heroSelected && isDown) {
-            heroSelected = false;
-            selectedRow = 0;
-            selected = 0;
-
-            updateSelection();
-        } else if (!heroSelected && isUp && selectedRow === 0) {
-            heroSelected = true;
-
-            updateSelection();
-
-            document.getElementById("app").scrollTop = 0;
-        } else if (!heroSelected) {
-            var targetRow = selectedRow + (isDown ? 1 : -1);
-
-            if (targetRow >= 0 && targetRow < ROWS.length) {
-                selectNearestInRow(targetRow);
-            }
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-
-    if (isOK) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        if (heroSelected) {
-            if (heroActionSelected === 0) {
-                openDetails(heroMedia);
             } else {
-                openSearch();
+                openDetails(currentMedia());
             }
-        } else {
-            openDetails(currentMedia());
+
+            return;
         }
-
-        return;
     }
-}
-
-
 
     heroOpen.addEventListener("click", function () {
         openDetails(heroMedia);
@@ -2272,35 +2268,38 @@ function handleRemote(event) {
     });
 
     document.addEventListener("keydown", handleRemote, true);
-    document.addEventListener("keyup", function (event) {
-    if (!playerOpen || !seekHoldTimer) return;
+    document.addEventListener(
+        "keyup",
+        function (event) {
+            if (!playerOpen || !seekHoldTimer) return;
 
-    var key = event.key || "";
-    var code = event.keyCode || event.which || 0;
+            var key = event.key || "";
+            var code = event.keyCode || event.which || 0;
 
-    if (
-        key === "ArrowLeft" ||
-        key === "ArrowRight" ||
-        code === 37 ||
-        code === 39
-    ) {
-        event.preventDefault();
-        event.stopPropagation();
-        stopSeekHold();
-    }
-}, true);
+            if (
+                key === "ArrowLeft" ||
+                key === "ArrowRight" ||
+                code === 37 ||
+                code === 39
+            ) {
+                event.preventDefault();
+                event.stopPropagation();
+                stopSeekHold();
+            }
+        },
+        true,
+    );
     document.body.focus();
 
     (function scheduleRows(index) {
-    if (index >= ROWS.length) return;
+        if (index >= ROWS.length) return;
 
-    loadRow(index);
+        loadRow(index);
 
-    setTimeout(function () {
-        scheduleRows(index + 1);
-    }, 200);
-})(0);
+        setTimeout(function () {
+            scheduleRows(index + 1);
+        }, 200);
+    })(0);
 
     updateSelection();
-
 })();
