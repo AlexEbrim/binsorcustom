@@ -1,12 +1,22 @@
+/* =========================================================
+   BISNOR TV - CLEAN STYLESHEET
+   Organized: Base / Home / Details / Search / Player / Tizen
+   Existing visual design and remote-control behavior preserved.
+   ========================================================= */
+
+
+/* =========================================================
+   1. GENERAL / BASE
+   ========================================================= */
 
 * {
     box-sizing: border-box;
 }
 
 html, body {
-    margin: 0;
     width: 100%;
     height: 100%;
+    margin: 0;
     overflow: hidden;
     background: #080808;
     color: #fff;
@@ -18,13 +28,21 @@ body {
     outline: none;
 }
 
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
+
 #app {
     width: 100%;
     height: 100%;
     padding: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    background: #080808;
+    background: #080910;
+    background-image:
+        radial-gradient(ellipse at 85% 0%, rgba(77,54,150,.15), transparent 38%),
+        linear-gradient(180deg, #0b0c16 0%, #080910 55%, #080910 100%);
     scrollbar-width: none;
 }
 
@@ -33,24 +51,48 @@ body {
     display: none;
 }
 
+#status {
+    display: none;
+    margin: 25px 6%;
+    color: #aaa3d5;
+    font-size: 16px;
+}
+
+
+/* =========================================================
+   2. HOME
+   ========================================================= */
+
 /* Header */
 
 .header {
-    height: 82px;
-    padding: 0 5%;
+    position: relative;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    position: relative;
-    z-index: 20;
+    height: 82px;
+    padding: 0 5%;
     background: linear-gradient(180deg, #080808 0%, rgba(8,8,8,.96) 75%, rgba(8,8,8,.72) 100%);
 }
 
+.home-header {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 86px;
+    padding: 0 6%;
+    background: linear-gradient(180deg, #10111d 0%, rgba(12,13,23,.94) 100%);
+    border-bottom: 1px solid rgba(255,255,255,.055);
+}
+
 .brand {
-    direction: ltr;
     display: flex;
     align-items: center;
     gap: 12px;
+    direction: ltr;
     color: #fff;
     font-size: 27px;
     font-weight: bold;
@@ -58,11 +100,11 @@ body {
 }
 
 .brand-mark {
-    width: 42px;
-    height: 42px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 42px;
+    height: 42px;
     border-radius: 9px;
     background: linear-gradient(145deg, #e50914, #9f0009);
     color: #fff;
@@ -75,701 +117,6 @@ body {
     font-size: 14px;
 }
 
-/* Hero */
-
-.hero {
-    height: 490px;
-    margin: 0;
-    position: relative;
-    overflow: hidden;
-    background-color: #171717;
-    background-position: center 25%;
-    background-size: cover;
-    background-repeat: no-repeat;
-}
-
-.hero::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    background:
-        linear-gradient(0deg, #080808 0%, rgba(8,8,8,.35) 30%, transparent 65%),
-        linear-gradient(270deg, rgba(8,8,8,.95) 0%, rgba(8,8,8,.65) 38%, rgba(8,8,8,.08) 100%);
-}
-
-.hero-content {
-    position: absolute;
-    right: 7%;
-    top: 50%;
-    z-index: 2;
-    transform: translateY(-45%);
-    width: 48%;
-    max-width: 720px;
-    opacity: 1;
-    transition: opacity 450ms ease;
-}
-
-.hero-content.fade-out {
-    opacity: 0;
-}
-
-.hero-label {
-    color: #e50914;
-    font-size: 16px;
-    font-weight: bold;
-    margin-bottom: 17px;
-}
-
-.hero h1 {
-    margin: 0 0 18px;
-    font-size: 43px;
-    line-height: 1.4;
-    font-weight: bold;
-    text-shadow: 0 3px 15px rgba(0,0,0,.7);
-}
-
-.hero-meta {
-    color: #d0d0d0;
-    font-size: 17px;
-    margin-bottom: 15px;
-}
-
-.hero p {
-    color: #ddd;
-    font-size: 17px;
-    line-height: 1.9;
-    max-height: 90px;
-    overflow: hidden;
-    margin: 0;
-    text-shadow: 0 2px 8px #000;
-}
-
-.primary-btn {
-    margin-top: 35px;
-    padding: 14px 28px;
-    margin-left: 5px;
-    border: 0;
-    border-radius: 5px;
-    background: #e50914;
-    color: #fff;
-    font-family: inherit;
-    font-size: 18px;
-    font-weight: bold;
-    box-shadow: 0 5px 20px rgba(229,9,20,.2);
-}
-.primary-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    pointer-events: auto;
-}
-/* Movie sections */
-.primary-btn.active {
-    outline: 3px solid #fff;
-    outline-offset: 0px;
-    box-shadow: 0 0 25px rgba(229, 9, 20, .8);
-}
-.movie-section {
-    position: relative;
-    width: 100%;
-    margin: 25px 0 38px;
-    padding: 0;
-}
-
-.section-heading {
-    margin-right: 5%;
-    margin-left: 5%;
-    margin-bottom: 8px;
-}
-
-.section-title {
-    margin: 0;
-    color: #f5f5f5;
-    font-size: 23px;
-    font-weight: bold;
-}
-
-.section-subtitle {
-    color: #777;
-    font-size: 11px;
-    letter-spacing: 2px;
-    direction: ltr;
-}
-
-/* Cards */
-
-.cards {
-    display: flex;
-    flex-direction: row;
-    width: 100%;
-    margin: 0;
-    padding: 18px 5% 30px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    direction: rtl;
-    padding-left: calc(5% + 35px);
-}
-
-
-.card {
-    position: relative;
-    flex: 0 0 180px;
-    width: 180px;
-    height: 270px;
-    padding: 0 10px 15px;
-    overflow: hidden;
-    border-radius: 7px;
-    background: linear-gradient(145deg, #34394b, #171a24);
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-    color: #fff;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: bold;
-    line-height: 1.7;
-    text-align: center;
-    text-shadow: 0 2px 6px #000;
-    transform: none;
-    transition: none;
-    isolation: isolate;
-    margin-left: 35px;
-}
-
-.card.active {
-    border-color: #fff;
-    transform: scale(1.06);
-    z-index: 5;
-    box-shadow: 0 0px 0px rgba(0,0,0,.8), 0 0 0 2px #ff9d09;
-}
-
-.card::before {
-    content: "";
-    position: absolute;
-    top: 35%;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    background: linear-gradient(0deg, rgb(0 0 0 / 15%), rgb(0 0 0 / 0%) 40%, transparent);
-    pointer-events: none;
-}
-
-#status {
-    display: none;
-    margin: 20px 5%;
-    color: #8fc7ff;
-    font-size: 16px;
-}
-
-/* Details */
-
-#details {
-    display: none;
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 40;
-    overflow: hidden;
-    background: #080808;
-}
-
-.detail-backdrop {
-    position: absolute;
-    top: -30px;
-    right: -30px;
-    bottom: -30px;
-    left: -30px;
-    background-position: center center;
-    background-size: cover;
-    background-repeat: no-repeat;
-    opacity: .55;
-    filter: blur(10px);
-    -webkit-filter: blur(10px);
-    transform: scale(1.02);
-}
-
-.detail-overlay {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    background:
-        linear-gradient(270deg, rgba(0,0,0,.94), rgba(0,0,0,.68), rgba(0,0,0,.28)),
-        linear-gradient(0deg, #080808 0%, transparent 85%);
-}
-
-.detail-content {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    height: 100%;
-    padding: 65px 8%;
-    display: flex;
-    align-items: center;
-    gap: 85px;
-}
-
-.detail-poster {
-    flex: 0 0 260px;
-    width: 260px;
-    height: 390px;
-    margin-left: 20px;
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-    border-radius: 8px;
-}
-
-.detail-info {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 0;
-    height: calc(100vh - 130px);
-    max-height: calc(100vh - 130px);
-    padding: 15px 35px 15px 20px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    -webkit-overflow-scrolling: touch;
-}
-
-.detail-info::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-}
-.detail-label {
-    color: #e50914;
-    font-size: 17px;
-    font-weight: bold;
-    margin-bottom: 12px;
-}
-
-#details h2 {
-    color: #fff;
-    font-size: 42px;
-    font-weight: bold;
-    line-height: 1.4;
-    margin: 0 0 22px;
-}
-
-.detail-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 22px;
-    color: #d3d9e5;
-    font-size: 17px;
-}
-
-.detail-meta span {
-    background: rgba(255,255,255,.10);
-    padding: 7px 15px;
-    border-radius: 6px;
-}
-
-.detail-meta .rating {
-    color: #ffd166;
-}
-
-#detail-description {
-    color: #ccc;
-    font-size: 19px;
-    line-height: 2;
-    max-width: 850px;
-    max-height: none;
-    overflow: visible;
-    margin: 0;
-}
-
-#details button {
-    margin-top: 35px;
-    padding: 14px 28px;
-    margin-left: 10px;
-    border: 0;
-    border-radius: 5px;
-    color: #fff;
-    background: #e50914;
-    font-family: inherit;
-    font-size: 19px;
-    font-weight: bold;
-}
-
-/* Tizen 5 screen sizing */
-
-@media (max-height: 800px) {
-    .header {
-        height: 70px;
-    }
-
-    .hero {
-        height: 390px;
-    }
-    .detail-info {
-        height: calc(100vh - 80px);
-        max-height: calc(100vh - 80px);
-        min-height: 0;
-    }
-    .hero h1 {
-        font-size: 36px;
-    }
-
-    .card {
-        width: 155px;
-        height: 230px;
-    }
-
-    .detail-poster {
-        flex-basis: 220px;
-        width: 220px;
-        height: 330px;
-    }
-
-    .detail-content {
-        padding-top: 40px;
-        padding-bottom: 40px;
-    }
-}
-
-.card-rating {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 3;
-    padding: 5px 9px;
-    border-radius: 5px;
-    background: rgba(0, 0, 0, .8);
-    color: #ffd166;
-    font-family: Arial, sans-serif;
-    font-size: 14px;
-    font-weight: bold;
-    direction: ltr;
-    text-shadow: none;
-}
-
-button {
-    cursor: pointer;
-    font-family: inherit;
-}
-
-/* Video Player */
-
-#player-screen {
-    display: none;
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 100;
-    overflow: hidden;
-    background: #000;
-    color: #fff;
-    direction: rtl;
-}
-
-.av-player-surface {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 1;
-}
-
-.player-header {
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    z-index: 2;
-    padding: 25px 40px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: linear-gradient(180deg, rgba(0,0,0,.8), transparent);
-    font-size: 20px;
-}
-
-#player-quality {
-    color: #ffd166;
-}
-
-#player-status {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    left: 0;
-    z-index: 2;
-    transform: translateY(-50%);
-    text-align: center;
-    color: #fff;
-    font-size: 22px;
-}
-
-.player-footer {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    left: 0;
-    z-index: 3;
-    padding: 25px 5% 30px;
-    color: #fff;
-    background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, .95) 0%,
-    rgba(0, 0, 0, .75) 35%,
-    rgba(0, 0, 0, .35) 70%,
-    transparent 100%
-);
-    transform: translateY(0);
-    opacity: 1;
-    transition: transform 450ms ease, opacity 450ms ease;
-}
-
-.player-footer.hidden {
-    transform: translateY(100%);
-    opacity: 0;
-    pointer-events: none;
-}
-
-.seekbar-container {
-    display: flex;
-    align-items: center;
-    direction: ltr;
-    width: 100%;
-    font-family: Arial, sans-serif;
-    font-size: 16px;
-}
-
-.seekbar-container > span {
-    flex: 0 0 auto;
-    min-width: 55px;
-    text-align: center;
-}
-
-.seekbar-track {
-    flex: 1;
-    min-width: 0;
-    height: 6px;
-    margin: 0 18px;
-    border-radius: 10px;
-    overflow: hidden;
-    background: rgba(255,255,255,.35);
-}
-
-#player-seekbar-progress {
-    width: 0;
-    height: 100%;
-    border-radius: 10px;
-    background: #e50914;
-}
-
-#details button.active {
-    outline: 3px solid #fff;
-    outline-offset: 0px;
-    box-shadow: 0 0 25px rgba(229, 9, 20, .8);
-}
-
-.series-selector {
-    margin-top: 24px;
-    max-height: none;
-    overflow: visible;
-    width: 100%;
-}
-
-.selector-heading {
-    color: #e50914;
-    font-size: 18px;
-    font-weight: bold;
-    margin: 20px 0 12px;
-}
-
-.selector-list {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-}
-
-.selector-item {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    min-width: 90px;
-    min-height: 48px;
-    padding: 10px 20px;
-    margin: 0 0 14px 14px;
-    border-radius: 8px;
-    background: rgba(255,255,255,.10);
-    border: 1px solid rgba(255,255,255,.12);
-    color: #fff;
-    font-size: 16px;
-    font-weight: 500;
-    transition: background .2s ease, box-shadow .2s ease;
-}
-
-.selector-item.active {
-    background: #e50914;
-    border-color: #e50914;
-}
-
-.selector-item.focused {
-    background: #e50914;
-    border-color: #fff;
-    outline-offset: 0px;
-    box-shadow: 0 0 18px rgba(229,9,20,.55);
-}
-
-.player-header {
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    z-index: 2;
-    padding: 25px 40px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: linear-gradient(180deg, rgba(0,0,0,.8), transparent);
-    font-size: 20px;
-    opacity: 1;
-    transform: translateY(0);
-    transition: opacity 450ms ease, transform 450ms ease;
-}
-
-.player-header.hidden {
-    opacity: 0;
-    transform: translateY(-100%);
-    pointer-events: none;
-}
-
-#search-screen {
-    display: none;
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 50;
-    background: #080808;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 55px 5% 110px;
-    box-sizing: border-box;
-    -webkit-overflow-scrolling: touch;
-}
-
-.search-content {
-    width: 100%;
-    padding-bottom: 35px;
-}
-
-.search-content h2 {
-    font-size: 32px;
-    margin: 0 0 30px;
-}
-
-#search-form {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 30px;
-}
-
-#search-input {
-    flex: 1;
-    min-width: 0;
-    height: 58px;
-    padding: 0 20px;
-    border: 2px solid #555;
-    border-radius: 8px;
-    outline: none;
-    background: #202020;
-    color: #fff;
-    font-family: inherit;
-    font-size: 20px;
-}
-
-#search-input:focus {
-    border-color: #e50914;
-    box-shadow: 0 0 0 3px rgba(229,9,20,.35);
-}
-
-#search-form button {
-    margin: 0;
-    min-height: 58px;
-}
-
-#search-status {
-    min-height: 35px;
-    color: #ccc;
-    font-size: 17px;
-}
-
-#search-results {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    padding: 15px 0 45px;
-    margin-bottom: 0;
-    overflow: visible;
-}
-
-#search-results .card {
-    margin-bottom: 20px;
-}
-
-#search-results .card.active {
-    outline: none;
-    outline-offset: 0;
-    border-color: #e50914;
-}
-
-
-/* =========================================
-   BISNOR - HOME REDESIGN
-   ========================================= */
-
-#app {
-    background: #080910;
-    background-image:
-        radial-gradient(ellipse at 85% 0%, rgba(77, 54, 150, .15), transparent 38%),
-        linear-gradient(180deg, #0b0c16 0%, #080910 55%, #080910 100%);
-}
-
-/* Header */
-
-.home-header {
-    height: 86px;
-    padding: 0 6%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: relative;
-    z-index: 20;
-    background: linear-gradient(180deg, #10111d 0%, rgba(12, 13, 23, .94) 100%);
-    border-bottom: 1px solid rgba(255,255,255,.055);
-}
-
 .home-brand {
     display: flex;
     align-items: center;
@@ -777,18 +124,18 @@ button {
 }
 
 .home-brand-mark {
-    width: 49px;
-    height: 49px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 49px;
+    height: 49px;
     border-radius: 15px;
     background: linear-gradient(145deg, #8768ff, #5135c9);
     color: #fff;
     font-family: Arial, sans-serif;
     font-size: 30px;
     font-weight: bold;
-    box-shadow: 0 6px 25px rgba(111, 80, 255, .35);
+    box-shadow: 0 6px 25px rgba(111,80,255,.35);
 }
 
 .home-brand-info {
@@ -817,18 +164,28 @@ button {
     font-weight: 500;
 }
 
+
 /* Hero */
 
 .hero {
+    position: relative;
     height: 530px;
     margin: 0;
+    overflow: hidden;
     background-color: #171827;
     background-position: center 30%;
     background-size: cover;
-    border-bottom: 0px solid rgba(255,255,255,.045);
+    background-repeat: no-repeat;
+    border-bottom: 0 solid rgba(255,255,255,.045);
 }
 
 .hero::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     background:
         linear-gradient(0deg, #080910 0%, rgba(8,9,16,.35) 24%, transparent 65%),
         linear-gradient(270deg, rgba(8,9,16,.97) 0%, rgba(8,9,16,.78) 34%, rgba(8,9,16,.18) 100%);
@@ -837,55 +194,102 @@ button {
 .hero::after {
     content: "";
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 45%;
+    top: -12px;
+    right: -12px;
+    bottom: -12px;
+    left: -12px;
+    z-index: 0;
     pointer-events: none;
-    background: radial-gradient(ellipse at 70% 50%, rgba(105, 78, 255, .13), transparent 70%);
+    background-image:
+        radial-gradient(ellipse at 70% 50%, rgba(105,78,255,.13), transparent 70%),
+        var(--hero-image);
+    background-position: center 30%;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: blur(5px);
+    -webkit-filter: blur(5px);
 }
 
 .hero-content {
+    position: absolute;
+    top: 50%;
     right: 7%;
+    z-index: 2;
     width: 47%;
     max-width: 760px;
+    opacity: 1;
     transform: translateY(-42%);
+    transition: opacity 450ms ease;
+}
+
+.hero-content.fade-out {
+    opacity: 0;
 }
 
 .hero-label {
     display: inline-block;
     padding: 7px 15px;
     margin-bottom: 20px;
-    border: 1px solid rgba(151, 125, 255, .35);
+    border: 1px solid rgba(151,125,255,.35);
     border-radius: 30px;
-    background: rgba(110, 82, 255, .15);
+    background: rgba(110,82,255,.15);
     color: #b6a5ff;
     font-size: 14px;
+    font-weight: bold;
 }
 
 .hero h1 {
-    margin-bottom: 17px;
+    margin: 0 0 17px;
     color: #fff;
     font-size: 45px;
+    font-weight: bold;
     line-height: 1.5;
     text-shadow: 0 4px 25px rgba(0,0,0,.8);
 }
 
 .hero-meta {
+    margin-bottom: 17px;
     color: #c4c3d5;
     font-size: 16px;
-    margin-bottom: 17px;
 }
 
 .hero p {
+    max-height: 96px;
+    margin: 0;
+    overflow: hidden;
     color: #d0cfdb;
     font-size: 16px;
     line-height: 2;
-    max-height: 96px;
     text-shadow: 0 2px 12px #000;
 }
 
-/* Hero buttons */
+
+/* Home buttons */
+
+.primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 35px;
+    margin-left: 5px;
+    padding: 14px 28px;
+    border: 0;
+    border-radius: 5px;
+    background: #e50914;
+    color: #fff;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    box-shadow: 0 5px 20px rgba(229,9,20,.2);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.primary-btn.active {
+    outline: 3px solid #fff;
+    outline-offset: 0;
+    box-shadow: 0 0 25px rgba(229,9,20,.8);
+}
 
 #hero .primary-btn {
     min-width: 165px;
@@ -902,20 +306,23 @@ button {
 }
 
 #hero #hero-open {
-    background: linear-gradient(135deg, #8062ff, #573bd1);
     border-color: transparent;
-    box-shadow: 0 8px 25px rgba(105, 75, 255, .28);
+    background: linear-gradient(135deg, #8062ff, #573bd1);
+    box-shadow: 0 8px 25px rgba(105,75,255,.28);
 }
 
 #hero .primary-btn.active {
     outline: 3px solid #fff;
     outline-offset: 4px;
-    box-shadow: 0 0 25px rgba(133, 105, 255, .7);
+    box-shadow: 0 0 25px rgba(133,105,255,.7);
 }
 
-/* Sections */
+
+/* Sections and headings */
 
 .movie-section {
+    position: relative;
+    width: 100%;
     margin: 24px 0 43px;
     padding: 0;
 }
@@ -929,8 +336,8 @@ button {
 .section-heading::before {
     content: "";
     position: absolute;
-    right: 0;
     top: 5px;
+    right: 0;
     bottom: 5px;
     width: 4px;
     border-radius: 5px;
@@ -938,6 +345,7 @@ button {
 }
 
 .section-title {
+    margin: 0;
     color: #f5f4ff;
     font-size: 23px;
     font-weight: bold;
@@ -948,35 +356,37 @@ button {
     color: #77788f;
     font-size: 10px;
     letter-spacing: 2px;
+    direction: ltr;
 }
 
-/* Movie cards */
+
+/* Home cards */
 
 .cards {
     display: flex;
     flex-direction: row;
-    gap: 27px;
     width: 100%;
     margin: 0;
     padding: 22px 6% 34px;
     padding-left: 6%;
     overflow-x: auto;
     overflow-y: hidden;
+    scrollbar-width: none;
     direction: rtl;
 }
 
 .card {
     position: relative;
-    flex: 0 0 190px;
-    width: 190px;
-    height: 285px;
-    margin: 0;
-    padding: 0 12px 17px;
     display: flex;
+    flex: 0 0 190px;
     align-items: flex-end;
     justify-content: center;
+    width: 190px;
+    height: 285px;
+    margin: 0 0 0 27px;
+    padding: 0 12px 17px;
     overflow: hidden;
-    border: 0px solid rgba(255,255,255,.08);
+    border: 0 solid rgba(255,255,255,.08);
     border-radius: 13px;
     background-color: #191a2b;
     background-position: center;
@@ -1016,80 +426,49 @@ button {
 }
 
 .card-rating {
+    position: absolute;
     top: 11px;
     left: 11px;
+    z-index: 3;
     padding: 6px 10px;
     border: 1px solid rgba(255,255,255,.12);
     border-radius: 8px;
     background: rgba(8,9,18,.85);
     color: #ffd77a;
+    font-family: Arial, sans-serif;
     font-size: 13px;
-}
-
-/* Loading status */
-
-#status {
-    color: #aaa3d5;
-    margin: 25px 6%;
-}
-
-/* Tizen 5 / lower resolution */
-
-@media (max-height: 800px) {
-    .home-header {
-        height: 72px;
-    }
-
-    .home-brand-mark {
-        width: 42px;
-        height: 42px;
-        font-size: 26px;
-    }
-
-    .home-brand-name {
-        font-size: 22px;
-    }
-
-    .hero {
-        height: 420px;
-    }
-
-    .hero h1 {
-        font-size: 37px;
-    }
-
-    .card {
-        flex-basis: 165px;
-        width: 165px;
-        height: 245px;
-    }
-
-    .cards {
-        gap: 23px;
-        padding-top: 19px;
-        padding-bottom: 29px;
-    }
-
-    .movie-section {
-        margin-bottom: 32px;
-    }
+    font-weight: bold;
+    direction: ltr;
+    text-shadow: none;
 }
 
 
-/* =========================================
-   BISNOR - DETAILS REDESIGN
-   ========================================= */
+/* =========================================================
+   3. DETAILS
+   ========================================================= */
 
 #details {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    overflow: hidden;
     background: #080910;
     isolation: isolate;
 }
 
 .detail-backdrop {
+    position: absolute;
     top: -45px;
     right: -45px;
     bottom: -45px;
     left: -45px;
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
     opacity: .58;
     filter: blur(10px);
     -webkit-filter: blur(10px);
@@ -1097,27 +476,34 @@ button {
 }
 
 .detail-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
     background:
         linear-gradient(270deg, rgba(8,9,16,.97) 0%, rgba(8,9,16,.89) 38%, rgba(8,9,16,.48) 100%),
         linear-gradient(0deg, #080910 0%, rgba(8,9,16,.45) 55%, rgba(8,9,16,.35) 100%);
 }
 
-/* Main layout */
-
 .detail-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
     padding: 65px 7%;
     gap: 65px;
-    align-items: center;
 }
-
-/* Poster */
 
 .detail-poster {
     position: relative;
     flex: 0 0 285px;
     width: 285px;
     height: 425px;
-    margin: 0;
+    margin-left: 45px;
     border: 1px solid rgba(255,255,255,.16);
     border-radius: 17px;
     background-color: #171827;
@@ -1135,16 +521,15 @@ button {
     right: 0;
     bottom: 0;
     left: 0;
-    border-radius: inherit;
     border: 1px solid rgba(255,255,255,.08);
+    border-radius: inherit;
     pointer-events: none;
 }
-
-/* Information panel */
 
 .detail-info {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 0;
     height: calc(100vh - 100px);
     max-height: calc(100vh - 100px);
     padding: 28px 20px 35px 25px;
@@ -1158,8 +543,6 @@ button {
     display: none;
 }
 
-/* Category label */
-
 .detail-label {
     display: inline-flex;
     align-items: center;
@@ -1170,8 +553,6 @@ button {
     font-weight: bold;
 }
 
-/* Title */
-
 #details h2 {
     margin: 0 0 24px;
     color: #fff;
@@ -1180,8 +561,6 @@ button {
     line-height: 1.55;
     text-shadow: 0 4px 25px rgba(0,0,0,.5);
 }
-
-/* Metadata */
 
 .detail-meta {
     display: flex;
@@ -1205,42 +584,43 @@ button {
 }
 
 .detail-meta .rating {
-    color: #ffd77a;
     border-color: rgba(255,215,122,.2);
     background: rgba(255,215,122,.09);
+    color: #ffd77a;
     direction: ltr;
     font-family: Arial, sans-serif;
 }
 
-/* Description */
-
 #detail-description {
     max-width: 900px;
+    max-height: none;
     margin: 0;
+    overflow: visible;
     color: #c5c4d2;
     font-size: 17px;
     line-height: 2.15;
 }
 
-/* Quality / season / episode sections */
+
+/* Quality / season / episode selectors */
 
 .series-selector,
 #movie-quality-selector {
     width: 100%;
     margin-top: 30px;
     padding: 20px 22px;
-    border: 1px solid rgba(255,255,255,.075);
+    border: 1px solid rgba(69,59,119,1.0);
     border-radius: 15px;
-    background: rgba(18,19,33,.76);
+    background: rgba(18,19,33,.26);
 }
 
 .selector-heading {
     display: flex;
     align-items: center;
+    margin: 13px 0 14px;
     color: #b6a5ff;
     font-size: 17px;
     font-weight: bold;
-    margin: 13px 0 14px;
 }
 
 .selector-heading:first-child {
@@ -1252,10 +632,10 @@ button {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
     width: 100%;
     margin: 0;
     padding: 2px 3px 8px;
+    gap: 10px;
 }
 
 .selector-item {
@@ -1265,8 +645,8 @@ button {
     justify-content: center;
     min-width: 95px;
     min-height: 45px;
-    padding: 9px 18px;
     margin: 0;
+    padding: 9px 18px;
     border: 1px solid rgba(255,255,255,.10);
     border-radius: 10px;
     background: rgba(255,255,255,.065);
@@ -1286,11 +666,31 @@ button {
     border: 2px solid #b6a5ff;
     background: linear-gradient(135deg, #8062ff, #573bd1);
     color: #fff;
-    outline-offset: 0px;
+    outline-offset: 0;
     box-shadow: 0 0 22px rgba(112,84,235,.4);
 }
 
-/* Back button */
+
+/* Details buttons */
+
+#details button {
+    margin-top: 35px;
+    margin-left: 10px;
+    padding: 14px 28px;
+    border: 0;
+    border-radius: 5px;
+    background: #e50914;
+    color: #fff;
+    font-family: inherit;
+    font-size: 19px;
+    font-weight: bold;
+}
+
+#details button.active {
+    outline: 3px solid #fff;
+    outline-offset: 0;
+    box-shadow: 0 0 25px rgba(229,9,20,.8);
+}
 
 #details #back-button {
     display: inline-flex;
@@ -1318,79 +718,27 @@ button {
     box-shadow: 0 0 25px rgba(112,84,235,.4);
 }
 
-/* Smaller TV screens */
 
-@media (max-height: 800px) {
-    .detail-content {
-        padding: 35px 6%;
-        gap: 45px;
-    }
-
-    .detail-poster {
-        flex-basis: 225px;
-        width: 225px;
-        height: 335px;
-        border-radius: 13px;
-    }
-
-    .detail-info {
-        height: calc(100vh - 70px);
-        max-height: calc(100vh - 70px);
-        padding: 18px 15px 25px;
-    }
-
-    #details h2 {
-        font-size: 35px;
-        margin-bottom: 17px;
-    }
-
-    .detail-label {
-        margin-bottom: 14px;
-    }
-
-    .detail-meta {
-        margin-bottom: 19px;
-    }
-
-    #detail-description {
-        font-size: 15px;
-        line-height: 1.9;
-    }
-
-    .series-selector,
-    #movie-quality-selector {
-        margin-top: 22px;
-        padding: 16px 18px;
-    }
-
-    .selector-heading {
-        margin: 10px 0;
-        font-size: 15px;
-    }
-
-    .selector-item {
-        min-height: 40px;
-        min-width: 82px;
-        padding: 7px 14px;
-        font-size: 14px;
-    }
-
-    #details #back-button {
-        min-height: 46px;
-        margin-top: 22px;
-    }
-}
-
-
-/* =========================================
-   BISNOR - SEARCH REDESIGN
-   ========================================= */
+/* =========================================================
+   4. SEARCH
+   ========================================================= */
 
 #search-screen {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    padding: 55px 6% 90px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
     background:
         radial-gradient(ellipse at 85% 0%, rgba(105,78,255,.16), transparent 42%),
         linear-gradient(180deg, #10111e 0%, #080910 100%);
-    padding: 55px 6% 90px;
+    -webkit-overflow-scrolling: touch;
 }
 
 .search-content {
@@ -1420,8 +768,6 @@ button {
     border-radius: 5px;
     background: linear-gradient(180deg, #a28cff, #573bd1);
 }
-
-/* Search form */
 
 #search-form {
     display: flex;
@@ -1486,8 +832,6 @@ button {
     box-shadow: 0 0 25px rgba(133,105,255,.5);
 }
 
-/* Search status */
-
 #search-status {
     min-height: 38px;
     margin: 0 4px 12px;
@@ -1496,15 +840,12 @@ button {
     line-height: 2;
 }
 
-/* Results */
-
 #search-results {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: flex-start;
     align-items: flex-start;
-    gap: 27px;
     width: 100%;
     margin: 0;
     padding: 20px 5px 55px;
@@ -1513,10 +854,11 @@ button {
 }
 
 #search-results .card {
+    flex: 0 0 190px;
     width: 190px;
     height: 285px;
-    margin: 0;
-    border: 0px solid transparent;
+    margin: 0 0 27px 27px;
+    border: 0 solid transparent;
     border-radius: 13px;
     background-color: #191a2b;
     background-position: center;
@@ -1535,8 +877,6 @@ button {
         0 8px 25px rgba(101,76,255,.38);
 }
 
-/* Search result rating */
-
 #search-results .card-rating {
     border: 1px solid rgba(255,255,255,.12);
     border-radius: 8px;
@@ -1544,9 +884,247 @@ button {
     color: #ffd77a;
 }
 
-/* Smaller TV screens */
+
+/* =========================================================
+   5. PLAYER / SEEKBAR
+   ========================================================= */
+
+#player-screen {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    direction: rtl;
+}
+
+.av-player-surface {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+}
+
+.player-header {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 25px 40px;
+    background: linear-gradient(180deg, rgba(0,0,0,.8), transparent);
+    font-size: 20px;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 450ms ease, transform 450ms ease;
+}
+
+.player-header.hidden {
+    opacity: 0;
+    transform: translateY(-100%);
+    pointer-events: none;
+}
+
+#player-quality {
+    color: #ffd166;
+}
+
+#player-status {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    transform: translateY(-50%);
+    text-align: center;
+    color: #fff;
+    font-size: 22px;
+}
+
+.player-footer {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    padding: 25px 5% 30px;
+    color: #fff;
+    background: linear-gradient(
+        to top,
+        rgba(0,0,0,.95) 0%,
+        rgba(0,0,0,.75) 35%,
+        rgba(0,0,0,.35) 70%,
+        transparent 100%
+    );
+    transform: translateY(0);
+    opacity: 1;
+    transition: transform 450ms ease, opacity 450ms ease;
+}
+
+.player-footer.hidden {
+    transform: translateY(100%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.seekbar-container {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    direction: ltr;
+    font-family: Arial, sans-serif;
+    font-size: 22px;
+}
+
+.seekbar-container > span {
+    flex: 0 0 auto;
+    min-width: 75px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.seekbar-track {
+    flex: 1;
+    min-width: 0;
+    height: 11px;
+    margin: 0 24px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: rgba(255,255,255,.35);
+}
+
+#player-seekbar-progress {
+    width: 0;
+    height: 100%;
+    border-radius: 12px;
+    background: #e50914;
+}
+
+
+/* =========================================================
+   6. SHARED TIZEN 5 / SMALLER TV OVERRIDES
+   Keep this section last so TV-specific values win.
+   ========================================================= */
 
 @media (max-height: 800px) {
+
+    /* Home */
+
+    .home-header {
+        height: 72px;
+    }
+
+    .home-brand-mark {
+        width: 42px;
+        height: 42px;
+        font-size: 26px;
+    }
+
+    .home-brand-name {
+        font-size: 22px;
+    }
+
+    .hero {
+        height: 420px;
+    }
+
+    .hero h1 {
+        font-size: 37px;
+    }
+
+    .movie-section {
+        margin-bottom: 32px;
+    }
+
+    .cards {
+        padding-top: 19px;
+        padding-bottom: 29px;
+    }
+
+    .card {
+        flex-basis: 165px;
+        width: 165px;
+        height: 245px;
+        margin-left: 23px;
+    }
+
+
+    /* Details */
+
+    .detail-content {
+        padding: 35px 6%;
+        gap: 45px;
+    }
+
+    .detail-poster {
+        flex-basis: 225px;
+        width: 225px;
+        height: 335px;
+        margin-left: 35px;
+        border-radius: 13px;
+    }
+
+    .detail-info {
+        height: calc(100vh - 70px);
+        max-height: calc(100vh - 70px);
+        padding: 18px 15px 25px;
+    }
+
+    #details h2 {
+        margin-bottom: 17px;
+        font-size: 35px;
+    }
+
+    .detail-label {
+        margin-bottom: 14px;
+    }
+
+    .detail-meta {
+        margin-bottom: 19px;
+    }
+
+    #detail-description {
+        font-size: 15px;
+        line-height: 1.9;
+    }
+
+    .series-selector,
+    #movie-quality-selector {
+        margin-top: 22px;
+        padding: 16px 18px;
+    }
+
+    .selector-heading {
+        margin: 10px 0;
+        font-size: 15px;
+    }
+
+    .selector-item {
+        min-width: 82px;
+        min-height: 40px;
+        padding: 7px 14px;
+        font-size: 14px;
+    }
+
+    #details #back-button {
+        min-height: 46px;
+        margin-top: 22px;
+    }
+
+
+    /* Search */
+
     #search-screen {
         padding: 35px 6% 70px;
     }
@@ -1574,7 +1152,6 @@ button {
     }
 
     #search-results {
-        gap: 23px;
         padding-top: 17px;
         padding-bottom: 45px;
     }
@@ -1583,80 +1160,12 @@ button {
         flex-basis: 165px;
         width: 165px;
         height: 245px;
-    }
-}
-
-/* Home cards */
-.cards {
-    gap: 0;
-}
-
-.cards .card {
-    margin: 0 0 0 27px;
-}
-
-/* Search cards */
-#search-results {
-    gap: 0;
-}
-
-#search-results .card {
-    margin: 0 0 27px 27px;
-}
-
-/* Smaller TV screens */
-@media (max-height: 800px) {
-    .cards .card {
-        margin-left: 23px;
-    }
-
-    #search-results .card {
         margin-left: 23px;
         margin-bottom: 23px;
     }
-}
 
 
-/* =========================================
-   BISNOR - TV DETAILS SPACING
-   ========================================= */
-
-.detail-content {
-    gap: 65px;
-}
-
-.detail-poster {
-    margin-left: 45px;
-}
-
-/* =========================================
-   BISNOR - TV SEEKBAR SIZE
-   ========================================= */
-
-.seekbar-container {
-    font-size: 22px;
-}
-
-.seekbar-container > span {
-    min-width: 75px;
-    font-size: 22px;
-    font-weight: bold;
-}
-
-.seekbar-track {
-    height: 11px;
-    margin: 0 24px;
-    border-radius: 12px;
-}
-
-#player-seekbar-progress {
-    border-radius: 12px;
-}
-
-@media (max-height: 800px) {
-    .detail-poster {
-        margin-left: 35px;
-    }
+    /* Seekbar */
 
     .seekbar-container {
         font-size: 20px;

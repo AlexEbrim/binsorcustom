@@ -561,9 +561,12 @@ try {
 
             var image = media.backdrop || media.cover || media.image;
 
-            hero.style.backgroundImage = image
+            var heroBackground = image
                 ? "url('" + image.replace(/'/g, "%27") + "')"
                 : "linear-gradient(110deg,#29364e,#111827)";
+
+            hero.style.backgroundImage = heroBackground;
+            hero.style.setProperty("--hero-image", heroBackground);
 
             heroContent.classList.remove("fade-out");
         }
