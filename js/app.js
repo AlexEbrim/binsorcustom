@@ -157,7 +157,8 @@ try {
     var selectedEpisodeIndex = 0;
     var playerPlaying = false;
     var heroMedia = null;
-
+    continueButton.disabled = true;
+    continueButton.style.opacity = "0.5";
     function updateDetailsSelection() {
         var hasContinue = continueButton.style.display !== "none";
 
@@ -564,7 +565,7 @@ try {
     }
 
     function continueWatching() {
-        if (!activeMedia) return;
+        if (!activeMedia || continueButton.disabled) return;
 
         var position = activeMedia.position || 0;
         var duration = activeMedia.duration || 0;
@@ -673,12 +674,24 @@ try {
         }
     }
 
+
     function rememberRecentMedia(media) {
         if (!media || !media.title) return;
 
         var items = loadRecentMedia();
         var type = media.type === "serie" ? "serie" : "movie";
         var id = String(media.id || media.title);
+        var previous = null;
+
+        for (var i = 0; i < items.length; i++) {
+            if (
+                String(items[i].id || items[i].title) === id &&
+                items[i].type === type
+            ) {
+                previous = items[i];
+                break;
+            }
+        }
 
         items = items.filter(function (item) {
             return !(
@@ -690,22 +703,26 @@ try {
         var entry = {
             id: media.id || media.title,
             type: type,
-            title: media.title,
-            description: media.description || "",
-            year: media.year || "",
-            genre: media.genre || "",
-            imdb: media.imdb || 0,
-            image: media.image || "",
-            cover: media.cover || "",
-            backdrop: media.backdrop || "",
-            sources: type === "movie" ? media.sources || [] : [],
-            position: 0,
-            duration: 0,
-            lastQualityLabel: "",
-            lastSeasonTitle: "",
-            lastQualityTitle: "",
-            lastEpisodeTitle: "",
-            lastEpisodeIndex: 0
+            title: media.title || (previous && previous.title) || "",
+            description: media.description || (previous && previous.description) || "",
+            year: media.year || (previous && previous.year) || "",
+            genre: media.genre || (previous && previous.genre) || "",
+            imdb: media.imdb || (previous && previous.imdb) || 0,
+            image: media.image || (previous && previous.image) || "",
+            cover: media.cover || (previous && previous.cover) || "",
+            backdrop: media.backdrop || (previous && previous.backdrop) || "",
+            sources: type === "movie"
+                ? (media.sources && media.sources.length
+                    ? media.sources
+                    : (previous && previous.sources) || [])
+                : [],
+            position: previous ? previous.position || 0 : 0,
+            duration: previous ? previous.duration || 0 : 0,
+            lastQualityLabel: previous ? previous.lastQualityLabel || "" : "",
+            lastSeasonTitle: previous ? previous.lastSeasonTitle || "" : "",
+            lastQualityTitle: previous ? previous.lastQualityTitle || "" : "",
+            lastEpisodeTitle: previous ? previous.lastEpisodeTitle || "" : "",
+            lastEpisodeIndex: previous ? previous.lastEpisodeIndex || 0 : 0
         };
 
         items.unshift(entry);
@@ -715,13 +732,12 @@ try {
 
         dataByRow.recent = items;
 
-        var recentIndex = 0;
-
-        renderRow(recentIndex, function () {
+        renderRow(0, function () {
             updateSelection();
             updateStatus();
         });
     }
+
 
     function savePlaybackProgress(position, duration) {
         if (!currentPlaybackMedia) return;
@@ -1453,6 +1469,23 @@ try {
 
             detailFocusArea = "episodes";
             updateSeriesFocus();
+            var resumeQuality = selectedSeason &&
+                selectedSeason.qualities[qualityIndex];
+
+            var resumeEpisode = resumeQuality &&
+                resumeQuality.episodes[selectedEpisodeIndex];
+
+            var canResume = (
+                Number(saved.position) > 0 &&
+                resumeEpisode &&
+                resumeEpisode.sources &&
+                resumeEpisode.sources.length > 0
+            );
+
+            continueButton.disabled = !canResume;
+            continueButton.style.opacity = canResume ? "1" : "0.5";
+
+            updateDetailsSelection();
         });
     }
 
@@ -1682,6 +1715,18 @@ try {
                 }
             }
         }
+
+        var resumeSource = movieSources[selectedMovieQualityIndex];
+
+        continueButton.disabled = !(
+            Number(media.position) > 0 &&
+            resumeSource &&
+            resumeSource.url
+        );
+
+        continueButton.style.opacity =
+            continueButton.disabled ? "0.5" : "1";
+
         detailFocusArea = "movie-qualities";
         updateMovieQualityFocus();
     }
@@ -1709,8 +1754,13 @@ try {
 
         activeMedia = media;
         detailOpen = true;
+        var hasSavedProgress = Number(media.position) > 0;
+
         continueButton.style.display =
-            media.position > 0 ? "inline-flex" : "none";
+            hasSavedProgress ? "inline-flex" : "none";
+
+        continueButton.disabled = hasSavedProgress;
+        continueButton.style.opacity = hasSavedProgress ? "0.5" : "1";
 
         detailButtonSelected = 0;
         detailFocusArea = "buttons";
