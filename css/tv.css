@@ -567,7 +567,6 @@ button {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 11px;
     margin-bottom: 27px;
     color: #d6d4e5;
     font-size: 15px;
@@ -578,6 +577,7 @@ button {
     align-items: center;
     min-height: 39px;
     padding: 7px 15px;
+    margin: 0 0 11px 11px;
     border: 1px solid rgba(255,255,255,.09);
     border-radius: 9px;
     background: rgba(255,255,255,.075);
@@ -636,7 +636,6 @@ button {
     width: 100%;
     margin: 0;
     padding: 2px 3px 8px;
-    gap: 10px;
 }
 
 .selector-item {
@@ -646,7 +645,7 @@ button {
     justify-content: center;
     min-width: 95px;
     min-height: 45px;
-    margin: 0;
+    margin: 0 0 10px 10px;
     padding: 9px 18px;
     border: 1px solid rgba(255,255,255,.10);
     border-radius: 10px;
@@ -773,7 +772,6 @@ button {
 #search-form {
     display: flex;
     align-items: center;
-    gap: 16px;
     width: 100%;
     margin: 0 0 24px;
     padding: 17px;
@@ -787,6 +785,7 @@ button {
     flex: 1 1 auto;
     min-width: 0;
     height: 62px;
+    margin-left: 16px;
     padding: 0 22px;
     border: 2px solid rgba(255,255,255,.09);
     border-radius: 12px;
