@@ -1616,3 +1616,59 @@ button {
     }
 }
 
+
+/* =========================================
+   BISNOR - TV DETAILS SPACING
+   ========================================= */
+
+.detail-content {
+    gap: 65px;
+}
+
+.detail-poster {
+    margin-left: 45px;
+}
+
+/* =========================================
+   BISNOR - TV SEEKBAR SIZE
+   ========================================= */
+
+.seekbar-container {
+    font-size: 22px;
+}
+
+.seekbar-container > span {
+    min-width: 75px;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.seekbar-track {
+    height: 11px;
+    margin: 0 24px;
+    border-radius: 12px;
+}
+
+#player-seekbar-progress {
+    border-radius: 12px;
+}
+
+@media (max-height: 800px) {
+    .detail-poster {
+        margin-left: 35px;
+    }
+
+    .seekbar-container {
+        font-size: 20px;
+    }
+
+    .seekbar-container > span {
+        min-width: 70px;
+        font-size: 20px;
+    }
+
+    .seekbar-track {
+        height: 10px;
+        margin: 0 20px;
+    }
+}
