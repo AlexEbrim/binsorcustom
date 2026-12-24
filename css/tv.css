@@ -186,6 +186,7 @@ button {
     right: 0;
     bottom: 0;
     left: 0;
+    z-index: 1;
     background:
         linear-gradient(0deg, #080910 0%, rgba(8,9,16,.35) 24%, transparent 65%),
         linear-gradient(270deg, rgba(8,9,16,.97) 0%, rgba(8,9,16,.78) 34%, rgba(8,9,16,.18) 100%);
@@ -206,8 +207,8 @@ button {
     background-position: center 30%;
     background-size: cover;
     background-repeat: no-repeat;
-    filter: blur(5px);
-    -webkit-filter: blur(5px);
+    filter: blur(10px);
+    -webkit-filter: blur(10px);
 }
 
 .hero-content {
