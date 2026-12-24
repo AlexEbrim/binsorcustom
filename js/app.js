@@ -1759,24 +1759,28 @@ try {
         playerControlIndex = 0;
     }
 
-    
     function resumePlayer() {
         if (!playerOpen || !playerPaused || !playerSourceUrl) {
             return;
         }
 
-        playerPaused = false;
-        playerPlaying = false;
-        playerControlsFocus = false;
+        try {
+            webapis.avplay.play();
 
-        document.getElementById("player-status").textContent =
-            "در حال اتصال مجدد به سرور...";
+            playerPaused = false;
+            playerPlaying = true;
 
-        updatePlayerControls();
-        showPlayerFooter();
-        startAvPlayback(playerPausedPosition);
+            document.getElementById("player-status").textContent = "";
+
+            updatePlayerControls();
+            showPlayerFooter();
+
+            console.log("[Bisnor TV] Playback resumed");
+
+        } catch (e) {
+            console.log("[Bisnor TV] Resume error: " + e.message);
+        }
     }
-
 
     function pausePlayer() {
         if (!playerOpen || !playerPlaying || !window.webapis || !webapis.avplay) {
@@ -1784,22 +1788,19 @@ try {
         }
 
         try {
+            if (seekHoldTimer) {
+                stopSeekHold();
+            }
+
             playerPausedPosition = webapis.avplay.getCurrentTime() || 0;
             playerSavedDuration = webapis.avplay.getDuration() || 0;
 
-            var state = webapis.avplay.getState();
-
-            if (state !== "NONE") {
-                webapis.avplay.stop();
-                webapis.avplay.close();
-            }
+            webapis.avplay.pause();
 
             playerPlaying = false;
             playerPaused = true;
 
-            var playerStatus = document.getElementById("player-status");
-
-            playerStatus.textContent = "پخش متوقف شده است";
+            document.getElementById("player-status").textContent = "";
 
             document.getElementById("player-current-time").textContent =
                 formatPlayerTime(playerPausedPosition);
@@ -1812,18 +1813,16 @@ try {
                     (playerPausedPosition / playerSavedDuration * 100) + "%";
             }
 
-            playerControlsFocus = false;
-            playerControlIndex = 0;
-
             updatePlayerControls();
             showPlayerFooter();
 
-            console.log("[Bisnor TV] Stream paused and connection closed");
+            console.log("[Bisnor TV] Playback paused and frame preserved");
 
         } catch (e) {
             console.log("[Bisnor TV] Pause error: " + e.message);
         }
     }
+
 
     function playMedia(media, useFirstSource, sourceOverride) {
         if (!media || !media.sources || !media.sources.length) {
