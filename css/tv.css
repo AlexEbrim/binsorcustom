@@ -744,8 +744,8 @@ button {
 
 .search-content {
     width: 100%;
-    max-width: 1500px;
-    margin: 0 auto;
+    max-width: none;
+    margin: 0;
     padding-bottom: 45px;
 }
 
