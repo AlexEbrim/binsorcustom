@@ -1182,3 +1182,15 @@ button {
         margin: 0 20px;
     }
 }
+
+#search-results {
+    padding-right: 27px !important;
+    padding-left: 0 !important;
+}
+
+@media (max-height: 800px) {
+    #search-results {
+        padding-right: 23px !important;
+        padding-left: 0 !important;
+    }
+}
