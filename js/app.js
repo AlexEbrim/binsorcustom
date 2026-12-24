@@ -1596,21 +1596,38 @@ try {
         for (var i = 0; i < seasonItems.length; i++) {
             seasonItems[i].classList.toggle(
                 "focused",
-                detailFocusArea === "seasons" && i === selectedSeasonIndex,
+                detailFocusArea === "seasons" && i === selectedSeasonIndex
             );
         }
 
         for (var j = 0; j < qualityItems.length; j++) {
             qualityItems[j].classList.toggle(
                 "focused",
-                detailFocusArea === "qualities" && j === selectedQualityIndex,
+                detailFocusArea === "qualities" && j === selectedQualityIndex
             );
         }
 
         for (var k = 0; k < episodeItems.length; k++) {
+            var episodeTitle = (
+                seriesSeasons[selectedSeasonIndex] &&
+                seriesSeasons[selectedSeasonIndex].qualities[selectedQualityIndex] &&
+                seriesSeasons[selectedSeasonIndex].qualities[selectedQualityIndex].episodes[k]
+            );
+
+            var isLastWatched = false;
+
+            if (activeMedia && episodeTitle) {
+                if (activeMedia.lastEpisodeTitle) {
+                    isLastWatched = episodeTitle.title === activeMedia.lastEpisodeTitle;
+                } else if (activeMedia.lastEpisodeIndex !== undefined) {
+                    isLastWatched = k === Number(activeMedia.lastEpisodeIndex);
+                }
+            }
+
+            episodeItems[k].classList.toggle("active", isLastWatched);
             episodeItems[k].classList.toggle(
                 "focused",
-                detailFocusArea === "episodes" && k === selectedEpisodeIndex,
+                detailFocusArea === "episodes" && k === selectedEpisodeIndex
             );
         }
 
