@@ -1194,3 +1194,35 @@ button {
         padding-left: 0 !important;
     }
 }
+
+.player-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 20px;
+}
+
+.player-control {
+    min-width: 165px;
+    min-height: 48px;
+    padding: 10px 24px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 10px;
+    background: rgba(255,255,255,.1);
+    color: #fff;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.player-control.active {
+    border-color: #b6a5ff;
+    outline: 3px solid rgba(182,165,255,.45);
+    outline-offset: 3px;
+    background: linear-gradient(135deg, #8062ff, #573bd1);
+}
+
+.player-control:disabled {
+    opacity: .35;
+}
