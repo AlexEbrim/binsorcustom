@@ -1711,14 +1711,14 @@ try {
 
         if (isBack) {
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
             closePlayer();
             return;
         }
 
         if (isUp) {
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
 
             playerControlsFocus = true;
             playerControlIndex = playerPaused ? 1 : 0;
@@ -1730,7 +1730,7 @@ try {
 
         if (isDown && playerControlsFocus) {
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
 
             playerControlsFocus = false;
 
@@ -1741,7 +1741,7 @@ try {
 
         if (playerControlsFocus && (isLeft || isRight)) {
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
 
             playerControlIndex = isLeft ? 1 : 0;
 
@@ -1752,7 +1752,7 @@ try {
 
         if (isOK) {
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
 
             if (playerControlsFocus) {
                 if (playerControlIndex === 0 && playerPlaying) {
@@ -1771,7 +1771,7 @@ try {
 
         if (isLeft || isRight) {
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
 
             if (playerPlaying && !playerControlsFocus) {
                 startSeekHold(isRight);
@@ -1781,7 +1781,7 @@ try {
         }
 
         event.preventDefault();
-        event.stopPropagation();
+        event.stopImmediatePropagation();
     }
 
     function updatePlayerControls() {
