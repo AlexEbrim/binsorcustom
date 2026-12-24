@@ -1682,6 +1682,7 @@ try {
         }
     }
 
+    
     function handlePlayerRemote(event) {
         if (!playerOpen) return;
 
@@ -1716,36 +1717,10 @@ try {
             return;
         }
 
-        if (isUp) {
+        if (isUp || isDown) {
             event.preventDefault();
             event.stopImmediatePropagation();
 
-            playerControlsFocus = true;
-            playerControlIndex = playerPaused ? 1 : 0;
-
-            updatePlayerControls();
-            showPlayerFooter();
-            return;
-        }
-
-        if (isDown && playerControlsFocus) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-
-            playerControlsFocus = false;
-
-            updatePlayerControls();
-            showPlayerFooter();
-            return;
-        }
-
-        if (playerControlsFocus && (isLeft || isRight)) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-
-            playerControlIndex = isLeft ? 1 : 0;
-
-            updatePlayerControls();
             showPlayerFooter();
             return;
         }
@@ -1754,13 +1729,7 @@ try {
             event.preventDefault();
             event.stopImmediatePropagation();
 
-            if (playerControlsFocus) {
-                if (playerControlIndex === 0 && playerPlaying) {
-                    pausePlayer();
-                } else if (playerControlIndex === 1 && playerPaused) {
-                    resumePlayer();
-                }
-            } else if (playerPlaying) {
+            if (playerPlaying) {
                 pausePlayer();
             } else if (playerPaused) {
                 resumePlayer();
@@ -1773,7 +1742,7 @@ try {
             event.preventDefault();
             event.stopImmediatePropagation();
 
-            if (playerPlaying && !playerControlsFocus) {
+            if (playerPlaying) {
                 startSeekHold(isRight);
             }
 
@@ -1784,26 +1753,13 @@ try {
         event.stopImmediatePropagation();
     }
 
+
     function updatePlayerControls() {
-        var pauseButton = document.getElementById("player-pause");
-        var playButton = document.getElementById("player-play");
-
-        if (!pauseButton || !playButton) return;
-
-        pauseButton.classList.toggle(
-            "active",
-            playerControlsFocus && playerControlIndex === 0
-        );
-
-        playButton.classList.toggle(
-            "active",
-            playerControlsFocus && playerControlIndex === 1
-        );
-
-        pauseButton.disabled = !playerPlaying;
-        playButton.disabled = !playerPaused;
+        playerControlsFocus = false;
+        playerControlIndex = 0;
     }
 
+    
     function resumePlayer() {
         if (!playerOpen || !playerPaused || !playerSourceUrl) {
             return;
@@ -1811,13 +1767,16 @@ try {
 
         playerPaused = false;
         playerPlaying = false;
+        playerControlsFocus = false;
 
         document.getElementById("player-status").textContent =
             "در حال اتصال مجدد به سرور...";
 
         updatePlayerControls();
+        showPlayerFooter();
         startAvPlayback(playerPausedPosition);
     }
+
 
     function pausePlayer() {
         if (!playerOpen || !playerPlaying || !window.webapis || !webapis.avplay) {
@@ -1853,8 +1812,8 @@ try {
                     (playerPausedPosition / playerSavedDuration * 100) + "%";
             }
 
-            playerControlsFocus = true;
-            playerControlIndex = 1;
+            playerControlsFocus = false;
+            playerControlIndex = 0;
 
             updatePlayerControls();
             showPlayerFooter();
@@ -2521,14 +2480,6 @@ try {
     });
 
     document.addEventListener("keydown", handlePlayerRemote, true);
-
-    document.getElementById("player-pause").addEventListener("click", function () {
-        pausePlayer();
-    });
-
-    document.getElementById("player-play").addEventListener("click", function () {
-        resumePlayer();
-    });
 
     document.addEventListener("keydown", handleRemote, true);
     document.addEventListener(
