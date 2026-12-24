@@ -58,6 +58,12 @@ try {
 
     var ROWS = [
         {
+            key: "recent",
+            type: "movie",
+            listId: "recent-list",
+            sectionId: "recent-section",
+        },
+        {
             key: "movies",
             type: "movie",
             listId: "movies-list",
@@ -115,7 +121,10 @@ try {
     var movieQualityList = document.getElementById("movie-quality-list");
     var movieSources = [];
     var selectedMovieQualityIndex = 0;
-
+    var continueButton = document.getElementById("continue-button");
+    var recentStorageKey = "bisnor-tv-recently-played";
+    var currentPlaybackMedia = null;
+    var lastProgressSavedTime = 0;
     var seriesSeasons = [];
     var selectedSeasonIndex = 0;
     var selectedQualityIndex = 0;
@@ -129,6 +138,7 @@ try {
     var backButton = document.getElementById("back-button");
 
     var dataByRow = {
+        recent: [],
         movies: [],
         series: [],
         top: [],
@@ -149,18 +159,28 @@ try {
     var heroMedia = null;
 
     function updateDetailsSelection() {
-        var backButton = document.getElementById("back-button");
-        var isBackFocused = detailFocusArea === "buttons";
+        var hasContinue = continueButton.style.display !== "none";
 
-        backButton.classList.toggle("active", isBackFocused);
+        continueButton.classList.toggle(
+            "active",
+            detailFocusArea === "buttons" && hasContinue && detailButtonSelected === 0
+        );
+
+        backButton.classList.toggle(
+            "active",
+            detailFocusArea === "buttons" &&
+            (!hasContinue || detailButtonSelected === 1)
+        );
 
         var detailInfo = document.querySelector(".detail-info");
         if (!detailInfo) return;
 
         var focusedItem = detailInfo.querySelector(".selector-item.focused");
 
-        if (!focusedItem && isBackFocused) {
-            focusedItem = backButton;
+        if (!focusedItem && detailFocusArea === "buttons") {
+            focusedItem = hasContinue && detailButtonSelected === 0
+                ? continueButton
+                : backButton;
         }
 
         if (!focusedItem) return;
@@ -543,6 +563,45 @@ try {
         return list[selected] || null;
     }
 
+    function continueWatching() {
+        if (!activeMedia) return;
+
+        var position = activeMedia.position || 0;
+        var duration = activeMedia.duration || 0;
+
+        if (duration > 0 && position >= duration - 10000) {
+            position = 0;
+        }
+
+        if (activeMedia.type === "serie") {
+            var season = seriesSeasons[selectedSeasonIndex];
+            var quality = season && season.qualities[selectedQualityIndex];
+            var episode = quality && quality.episodes[selectedEpisodeIndex];
+
+            if (!episode || !episode.sources || !episode.sources.length) {
+                alert("لینک قسمت ذخیره‌شده پیدا نشد.");
+                return;
+            }
+
+            var episodeMedia = {
+                title: activeMedia.title + " - " + (episode.title || ""),
+                sources: episode.sources
+            };
+
+            playMedia(episodeMedia, true, null, position);
+            return;
+        }
+
+        var source = movieSources[selectedMovieQualityIndex];
+
+        if (!source || !source.url) {
+            alert("کیفیت ذخیره‌شده در دسترس نیست.");
+            return;
+        }
+
+        playMedia(activeMedia, false, source, position);
+    }
+
     function showBanner(media, animate) {
         if (!media) return;
 
@@ -585,6 +644,145 @@ try {
         } else {
             update();
         }
+    }
+
+    function loadRecentMedia() {
+        try {
+            var raw = localStorage.getItem(recentStorageKey);
+            var items = raw ? JSON.parse(raw) : [];
+
+            if (Object.prototype.toString.call(items) !== "[object Array]") {
+                return [];
+            }
+
+            return items.slice(0, 10);
+        } catch (e) {
+            console.log("[Bisnor TV] Recent history error: " + e.message);
+            return [];
+        }
+    }
+
+    function saveRecentMedia(items) {
+        try {
+            localStorage.setItem(
+                recentStorageKey,
+                JSON.stringify(items.slice(0, 10))
+            );
+        } catch (e) {
+            console.log("[Bisnor TV] Save history error: " + e.message);
+        }
+    }
+
+    function rememberRecentMedia(media) {
+        if (!media || !media.title) return;
+
+        var items = loadRecentMedia();
+        var type = media.type === "serie" ? "serie" : "movie";
+        var id = String(media.id || media.title);
+
+        items = items.filter(function (item) {
+            return !(
+                String(item.id || item.title) === id &&
+                item.type === type
+            );
+        });
+
+        var entry = {
+            id: media.id || media.title,
+            type: type,
+            title: media.title,
+            description: media.description || "",
+            year: media.year || "",
+            genre: media.genre || "",
+            imdb: media.imdb || 0,
+            image: media.image || "",
+            cover: media.cover || "",
+            backdrop: media.backdrop || "",
+            sources: type === "movie" ? media.sources || [] : [],
+            position: 0,
+            duration: 0,
+            lastQualityLabel: "",
+            lastSeasonTitle: "",
+            lastQualityTitle: "",
+            lastEpisodeTitle: "",
+            lastEpisodeIndex: 0
+        };
+
+        items.unshift(entry);
+        items = items.slice(0, 10);
+
+        saveRecentMedia(items);
+
+        dataByRow.recent = items;
+
+        var recentIndex = 0;
+
+        renderRow(recentIndex, function () {
+            updateSelection();
+            updateStatus();
+        });
+    }
+
+    function savePlaybackProgress(position, duration) {
+        if (!currentPlaybackMedia) return;
+
+        var media = currentPlaybackMedia;
+        var items = loadRecentMedia();
+        var type = media.type === "serie" ? "serie" : "movie";
+        var id = String(media.id || media.title);
+
+        var entry = null;
+
+        for (var i = 0; i < items.length; i++) {
+            if (
+                String(items[i].id || items[i].title) === id &&
+                items[i].type === type
+            ) {
+                entry = items[i];
+                break;
+            }
+        }
+
+        if (!entry) {
+            rememberRecentMedia(media);
+            items = loadRecentMedia();
+
+            for (var j = 0; j < items.length; j++) {
+                if (
+                    String(items[j].id || items[j].title) === id &&
+                    items[j].type === type
+                ) {
+                    entry = items[j];
+                    break;
+                }
+            }
+        }
+
+        if (!entry) return;
+
+        entry.position = Math.max(0, position || 0);
+        entry.duration = Math.max(0, duration || 0);
+
+        if (type === "serie" && seriesSeasons[selectedSeasonIndex]) {
+            var season = seriesSeasons[selectedSeasonIndex];
+            var quality = season.qualities[selectedQualityIndex];
+            var episode = quality && quality.episodes[selectedEpisodeIndex];
+
+            entry.lastSeasonTitle = season.title;
+            entry.lastQualityTitle = quality ? quality.title : "";
+            entry.lastEpisodeTitle = episode ? episode.title || "" : "";
+            entry.lastEpisodeIndex = selectedEpisodeIndex;
+        }
+
+        if (type === "movie" && movieSources[selectedMovieQualityIndex]) {
+            entry.lastQualityLabel = getMovieQualityLabel(
+                movieSources[selectedMovieQualityIndex]
+            );
+        }
+
+        saveRecentMedia(items);
+
+        dataByRow.recent = items;
     }
 
     function renderRow(rowIndex, done) {
@@ -656,6 +854,17 @@ try {
 
     function loadRow(rowIndex) {
         var config = ROWS[rowIndex];
+
+        if (config.key === "recent") {
+            dataByRow.recent = loadRecentMedia();
+
+            renderRow(rowIndex, function () {
+                updateSelection();
+                updateStatus();
+            });
+
+            return;
+        }
 
         fetchEndpoint(ENDPOINTS[config.key], function (error, raw) {
             normalizeListAsync(error ? "[]" : raw, config.type, function (list) {
@@ -1196,9 +1405,53 @@ try {
                 })(j);
             }
 
-            detailFocusArea = "seasons";
+            var saved = activeMedia;
+            var seasonIndex = 0;
 
-            selectSeriesSeason(0);
+            if (saved.lastSeasonTitle) {
+                for (var s = 0; s < seriesSeasons.length; s++) {
+                    if (seriesSeasons[s].title === saved.lastSeasonTitle) {
+                        seasonIndex = s;
+                        break;
+                    }
+                }
+            }
+
+            selectSeriesSeason(seasonIndex);
+
+            var selectedSeason = seriesSeasons[seasonIndex];
+            var qualityIndex = 0;
+
+            if (saved.lastQualityTitle && selectedSeason) {
+                for (var q = 0; q < selectedSeason.qualities.length; q++) {
+                    if (selectedSeason.qualities[q].title === saved.lastQualityTitle) {
+                        qualityIndex = q;
+                        break;
+                    }
+                }
+            }
+
+            selectSeriesQuality(qualityIndex);
+
+            var selectedQuality = selectedSeason.qualities[qualityIndex];
+
+            if (saved.lastEpisodeTitle && selectedQuality) {
+                for (var e = 0; e < selectedQuality.episodes.length; e++) {
+                    var episodeTitle = selectedQuality.episodes[e].title || "";
+
+                    if (episodeTitle === saved.lastEpisodeTitle) {
+                        selectedEpisodeIndex = e;
+                        break;
+                    }
+                }
+            } else if (saved.lastEpisodeIndex >= 0) {
+                selectedEpisodeIndex = Math.min(
+                    saved.lastEpisodeIndex,
+                    Math.max(0, selectedQuality.episodes.length - 1)
+                );
+            }
+
+            detailFocusArea = "episodes";
             updateSeriesFocus();
         });
     }
@@ -1419,7 +1672,16 @@ try {
                 movieQualityList.appendChild(item);
             })(k);
         }
-
+        if (media.lastQualityLabel) {
+            for (var q = 0; q < movieSources.length; q++) {
+                if (
+                    getMovieQualityLabel(movieSources[q]) === media.lastQualityLabel
+                ) {
+                    selectedMovieQualityIndex = q;
+                    break;
+                }
+            }
+        }
         detailFocusArea = "movie-qualities";
         updateMovieQualityFocus();
     }
@@ -1447,6 +1709,9 @@ try {
 
         activeMedia = media;
         detailOpen = true;
+        continueButton.style.display =
+            media.position > 0 ? "inline-flex" : "none";
+
         detailButtonSelected = 0;
         detailFocusArea = "buttons";
 
@@ -1616,10 +1881,29 @@ try {
                     if (currentTime > 0 && !seekHoldTimer) {
                         playerStatus.textContent = "";
                         updatePlayerSeekbar(currentTime);
+
+                        if (currentTime - lastProgressSavedTime >= 5000) {
+                            lastProgressSavedTime = currentTime;
+
+                            var duration = 0;
+
+                            try {
+                                duration = webapis.avplay.getDuration() || 0;
+                            } catch (e) { }
+
+                            savePlaybackProgress(currentTime, duration);
+                        }
                     }
                 },
 
                 onstreamcompleted: function () {
+                    var duration = 0;
+
+                    try {
+                        duration = webapis.avplay.getDuration() || 0;
+                    } catch (e) { }
+
+                    savePlaybackProgress(0, duration);
                     closePlayer();
                 },
 
@@ -1685,7 +1969,7 @@ try {
         }
     }
 
-    
+
     function handlePlayerRemote(event) {
         if (!playerOpen) return;
 
@@ -1827,7 +2111,7 @@ try {
     }
 
 
-    function playMedia(media, useFirstSource, sourceOverride) {
+    function playMedia(media, useFirstSource, sourceOverride, resumePosition) {
         if (!media || !media.sources || !media.sources.length) {
             alert("لینک پخش برای این عنوان موجود نیست.");
             return;
@@ -1843,10 +2127,7 @@ try {
                 if (!source || !source.url) continue;
 
                 if (useFirstSource) {
-                    if (!selectedSource) {
-                        selectedSource = source;
-                    }
-
+                    if (!selectedSource) selectedSource = source;
                     continue;
                 }
 
@@ -1870,6 +2151,11 @@ try {
             alert("AVPlay در این دستگاه در دسترس نیست.");
             return;
         }
+
+        currentPlaybackMedia = activeMedia || media;
+        lastProgressSavedTime = 0;
+
+        rememberRecentMedia(currentPlaybackMedia);
 
         var playerScreen = document.getElementById("player-screen");
         var playerTitle = document.getElementById("player-title");
@@ -1896,13 +2182,25 @@ try {
         playerControlsFocus = false;
         playerControlIndex = 0;
 
+        savePlaybackProgress(resumePosition || 0, 0);
+
         showPlayerFooter();
         updatePlayerControls();
 
-        startAvPlayback(0);
+        startAvPlayback(resumePosition || 0);
     }
 
     function closePlayer() {
+        try {
+            if (window.webapis && webapis.avplay) {
+                var currentTime = webapis.avplay.getCurrentTime() || 0;
+                var duration = webapis.avplay.getDuration() || 0;
+
+                savePlaybackProgress(currentTime, duration);
+            }
+        } catch (e) {
+            console.log("[Bisnor TV] Progress save error: " + e.message);
+        }
         try {
             if (window.webapis && webapis.avplay) {
                 var state = webapis.avplay.getState();
@@ -2363,7 +2661,14 @@ try {
             }
 
             if (detailFocusArea === "buttons") {
+                var hasContinue = continueButton.style.display !== "none";
+
                 if (isLeft || isRight) {
+                    if (hasContinue) {
+                        detailButtonSelected = detailButtonSelected === 0 ? 1 : 0;
+                        updateDetailsSelection();
+                    }
+
                     event.preventDefault();
                     event.stopPropagation();
                     return;
@@ -2393,7 +2698,13 @@ try {
                 if (isOK) {
                     event.preventDefault();
                     event.stopPropagation();
-                    closeDetails();
+
+                    if (hasContinue && detailButtonSelected === 0) {
+                        continueWatching();
+                    } else {
+                        closeDetails();
+                    }
+
                     return;
                 }
             }
@@ -2479,6 +2790,10 @@ try {
 
     backButton.addEventListener("click", function () {
         closeDetails();
+    });
+
+    continueButton.addEventListener("click", function () {
+        continueWatching();
     });
 
     document.addEventListener("keydown", handlePlayerRemote, true);
