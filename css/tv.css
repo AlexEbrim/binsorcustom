@@ -1427,3 +1427,109 @@ button {
 #player-screen #html-player:focus {
     outline: none;
 }
+
+/* =========================================================
+   PLAYER SUBTITLES
+   ========================================================= */
+
+#player-subtitle-button {
+    display: none;
+    padding: 10px 18px;
+    margin-right: 20px;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 8px;
+    background: rgba(0,0,0,.65);
+    color: #fff;
+    font-family: inherit;
+    font-size: 17px;
+}
+
+#player-subtitle-overlay {
+    position: absolute;
+    right: 7%;
+    bottom: 9%;
+    left: 7%;
+    z-index: 4;
+    display: none;
+    padding: 8px 18px;
+    color: #ffd134;
+    font-family: Vazirmatn, Arial, sans-serif;
+    font-size: 5.2vh;
+    font-weight: 700;
+    line-height: 1.65;
+    text-align: center;
+    white-space: pre-line;
+    direction: rtl;
+    text-shadow:
+        2px 2px 3px #000,
+        -2px -2px 3px #000,
+        2px -2px 3px #000,
+        -2px 2px 3px #000;
+    pointer-events: none;
+}
+
+#player-subtitle-overlay:empty {
+    display: none;
+}
+
+#player-screen #html-player::cue {
+    color: #d8bd62;
+    font-family: Vazirmatn, Arial, sans-serif;
+    font-size: 3.2vh;
+    font-weight: 700;
+    background: rgba(0,0,0,.65);
+}
+
+#player-subtitle-menu {
+    position: absolute;
+    top: 100px;
+    right: 40px;
+    z-index: 7;
+    display: none;
+    min-width: 260px;
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 12px;
+    background: rgba(15,15,20,.96);
+    color: #fff;
+    text-align: center;
+}
+
+.subtitle-menu-title {
+    margin-bottom: 15px;
+    color: #d8bd62;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+#player-subtitle-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.subtitle-option {
+    padding: 8px 14px;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 7px;
+    color: #fff;
+    font-size: 17px;
+    margin-left: 10px;
+}
+
+.subtitle-option.active {
+    border-color: #d8bd62;
+    background: rgba(216,189,98,.16);
+    color: #d8bd62;
+}
+
+.subtitle-menu-hint {
+    margin-top: 15px;
+    color: #aaa;
+    font-size: 13px;
+}
+
+#player-screen #html-player::cue {
+    color: transparent;
+    background: transparent;
+}
