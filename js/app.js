@@ -152,6 +152,8 @@ try {
     var recentDeleteFocused = false;
     var activeMedia = null;
     var playerOpen = false;
+    var playerEngine = "";
+var hlsPlayer = null;
     var detailButtonSelected = 0;
     var seekHoldDuration = 0;
     var detailFocusArea = "buttons";
@@ -585,44 +587,117 @@ try {
         return list[selected] || null;
     }
 
-    function continueWatching() {
-        if (!activeMedia || continueButton.disabled) return;
+    
+function continueWatching() {
+    if (!activeMedia || continueButton.disabled) return;
 
-        var position = activeMedia.position || 0;
-        var duration = activeMedia.duration || 0;
+    var position = activeMedia.position || 0;
+    var duration = activeMedia.duration || 0;
 
-        if (duration > 0 && position >= duration - 10000) {
-            position = 0;
-        }
-
-        if (activeMedia.type === "serie") {
-            var season = seriesSeasons[selectedSeasonIndex];
-            var quality = season && season.qualities[selectedQualityIndex];
-            var episode = quality && quality.episodes[selectedEpisodeIndex];
-
-            if (!episode || !episode.sources || !episode.sources.length) {
-                alert("لینک قسمت ذخیره‌شده پیدا نشد.");
-                return;
-            }
-
-            var episodeMedia = {
-                title: activeMedia.title + " - " + (episode.title || ""),
-                sources: episode.sources
-            };
-
-            playMedia(episodeMedia, true, null, position);
-            return;
-        }
-
-        var source = movieSources[selectedMovieQualityIndex];
-
-        if (!source || !source.url) {
-            alert("کیفیت ذخیره‌شده در دسترس نیست.");
-            return;
-        }
-
-        playMedia(activeMedia, false, source, position);
+    if (duration > 0 && position >= duration - 10000) {
+        position = 0;
     }
+
+    if (activeMedia.type === "serie") {
+        var savedSeasonIndex = 0;
+
+        for (var s = 0; s < seriesSeasons.length; s++) {
+            if (seriesSeasons[s].title === activeMedia.lastSeasonTitle) {
+                savedSeasonIndex = s;
+                break;
+            }
+        }
+
+        var season = seriesSeasons[savedSeasonIndex];
+
+        if (!season || !season.qualities.length) {
+            alert("فصل ذخیره‌شده پیدا نشد.");
+            return;
+        }
+
+        // کیفیت فعلی انتخاب‌شده را نگه می‌داریم.
+        var currentSeason = seriesSeasons[selectedSeasonIndex];
+        var currentQuality = currentSeason &&
+            currentSeason.qualities[selectedQualityIndex];
+
+        var qualityIndex = -1;
+
+        // کیفیت انتخاب‌شده را در فصل قسمت قبلی پیدا می‌کنیم.
+        if (currentQuality) {
+            for (var q = 0; q < season.qualities.length; q++) {
+                if (season.qualities[q].title === currentQuality.title) {
+                    qualityIndex = q;
+                    break;
+                }
+            }
+        }
+
+        // اگر کیفیت انتخاب‌شده پیدا نشد، کیفیت قبلی را استفاده می‌کنیم.
+        if (qualityIndex === -1) {
+            for (var q = 0; q < season.qualities.length; q++) {
+                if (season.qualities[q].title === activeMedia.lastQualityTitle) {
+                    qualityIndex = q;
+                    break;
+                }
+            }
+        }
+
+        if (qualityIndex === -1) {
+            qualityIndex = Math.min(selectedQualityIndex, season.qualities.length - 1);
+        }
+
+        var quality = season.qualities[qualityIndex];
+        var episodeIndex = -1;
+
+        // قسمت آخرین پخش را در کیفیت جدید پیدا می‌کنیم.
+        if (activeMedia.lastEpisodeTitle) {
+            for (var e = 0; e < quality.episodes.length; e++) {
+                if (quality.episodes[e].title === activeMedia.lastEpisodeTitle) {
+                    episodeIndex = e;
+                    break;
+                }
+            }
+        }
+
+        // اگر عنوان قسمت متفاوت بود، از اندیس ذخیره‌شده استفاده می‌کنیم.
+        if (episodeIndex === -1) {
+            episodeIndex = Math.min(
+                Number(activeMedia.lastEpisodeIndex) || 0,
+                Math.max(0, quality.episodes.length - 1)
+            );
+        }
+
+        var episode = quality.episodes[episodeIndex];
+
+        if (!episode || !episode.sources || !episode.sources.length) {
+            alert("لینک قسمت ذخیره‌شده در این کیفیت موجود نیست.");
+            return;
+        }
+
+        // اندیس‌های پخش را روی قسمت قبلی و کیفیت جدید تنظیم می‌کنیم.
+        selectedSeasonIndex = savedSeasonIndex;
+        selectedQualityIndex = qualityIndex;
+        selectedEpisodeIndex = episodeIndex;
+
+        var episodeMedia = {
+            title: activeMedia.title + " - " + (episode.title || ""),
+            sources: episode.sources
+        };
+
+        playMedia(episodeMedia, true, null, position);
+        return;
+    }
+
+    var source = movieSources[selectedMovieQualityIndex];
+
+    if (!source || !source.url) {
+        alert("کیفیت ذخیره‌شده در دسترس نیست.");
+        return;
+    }
+
+    playMedia(activeMedia, false, source, position);
+}
+
 
     function showBanner(media, animate) {
         if (!media) return;
@@ -1178,6 +1253,71 @@ try {
         }
     }
 
+    function getActiveVideo() {
+    return document.getElementById("html-player");
+}
+
+function getPlayerCurrentTime() {
+    try {
+        if (playerEngine === "html5" || playerEngine === "hls") {
+            var video = getActiveVideo();
+            return video ? Math.floor((video.currentTime || 0) * 1000) : 0;
+        }
+
+        if (playerEngine === "avplay" && window.webapis && webapis.avplay) {
+            return webapis.avplay.getCurrentTime() || 0;
+        }
+    } catch (e) {
+        console.log("[Bisnor Player] Current time error:", e.message);
+    }
+
+    return 0;
+}
+
+function getPlayerDuration() {
+    try {
+        if (playerEngine === "html5" || playerEngine === "hls") {
+            var video = getActiveVideo();
+
+            if (video && isFinite(video.duration) && video.duration > 0) {
+                return Math.floor(video.duration * 1000);
+            }
+
+            return 0;
+        }
+
+        if (playerEngine === "avplay" && window.webapis && webapis.avplay) {
+            return webapis.avplay.getDuration() || 0;
+        }
+    } catch (e) {
+        console.log("[Bisnor Player] Duration error:", e.message);
+    }
+
+    return 0;
+}
+
+function seekPlayerTo(milliseconds) {
+    try {
+        if (playerEngine === "html5" || playerEngine === "hls") {
+            var video = getActiveVideo();
+
+            if (video) {
+                video.currentTime = Math.max(0, milliseconds / 1000);
+            }
+
+            return;
+        }
+
+        if (playerEngine === "avplay" && window.webapis && webapis.avplay) {
+            webapis.avplay.seekTo(milliseconds, function () {}, function (error) {
+                console.log("[Bisnor Player] Seek error:", error);
+            });
+        }
+    } catch (e) {
+        console.log("[Bisnor Player] Seek error:", e.message);
+    }
+}
+
     function formatPlayerTime(milliseconds) {
         var totalSeconds = Math.floor(milliseconds / 1000);
 
@@ -1197,131 +1337,388 @@ try {
     }
 
     function updatePlayerSeekbar(currentTime) {
+    try {
+        var duration = getPlayerDuration();
+
+        if (!duration || duration <= 0) return;
+
+        if (seekHoldTimer) {
+            currentTime = seekTargetTime;
+        }
+
+        currentTime = Math.max(0, Math.min(duration, currentTime));
+
+        var progress = (currentTime / duration) * 100;
+
+        document.getElementById("player-seekbar-progress").style.width =
+            progress + "%";
+
+        document.getElementById("player-current-time").textContent =
+            formatPlayerTime(currentTime);
+
+        document.getElementById("player-duration").textContent =
+            formatPlayerTime(duration);
+    } catch (e) {
+        console.log("[Bisnor TV] Seekbar error:", e.message);
+    }
+}
+
+function stopAvPlayback() {
+    if (!window.webapis || !webapis.avplay) return;
+
+    try {
+        var state = webapis.avplay.getState();
+
+        if (state !== "NONE") {
+            webapis.avplay.stop();
+            webapis.avplay.close();
+        }
+    } catch (e) {
+        console.log("[Bisnor AVPlay] Cleanup:", e.message);
+    }
+}
+
+function destroyBrowserPlayer() {
+    if (hlsPlayer) {
         try {
-            var duration = webapis.avplay.getDuration();
-
-            if (!duration || duration <= 0) return;
-
-            if (seekHoldTimer) {
-                currentTime = seekTargetTime;
-            }
-
-            currentTime = Math.max(0, Math.min(duration, currentTime));
-
-            var progress = (currentTime / duration) * 100;
-
-            document.getElementById("player-seekbar-progress").style.width =
-                progress + "%";
-
-            document.getElementById("player-current-time").textContent =
-                formatPlayerTime(currentTime);
-
-            document.getElementById("player-duration").textContent =
-                formatPlayerTime(duration);
+            hlsPlayer.destroy();
         } catch (e) {
-            console.log("[Bisnor TV] Seekbar error: " + e.message);
+            console.log("[Bisnor HLS] Destroy error:", e.message);
+        }
+
+        hlsPlayer = null;
+    }
+
+    var video = getActiveVideo();
+
+    if (video) {
+        video.pause();
+        video.onloadedmetadata = null;
+        video.onloadeddata = null;
+        video.onplaying = null;
+        video.ontimeupdate = null;
+        video.onwaiting = null;
+        video.onerror = null;
+        video.onended = null;
+        video.removeAttribute("src");
+
+        try {
+            video.load();
+        } catch (e) {}
+
+        video.style.display = "none";
+    }
+}
+
+function startBrowserPlayback(url, startPosition, mode) {
+    var video = getActiveVideo();
+    var playerStatus = document.getElementById("player-status");
+    var avElement = document.getElementById("av-player");
+
+    if (!video) {
+        playerStatus.textContent = "عنصر HTML5 Video پیدا نشد.";
+        return;
+    }
+
+    stopAvPlayback();
+    destroyBrowserPlayer();
+
+    playerEngine = mode;
+
+    if (avElement) {
+        avElement.style.display = "none";
+    }
+
+    video.style.display = "block";
+    video.controls = false;
+    video.autoplay = false;
+    video.preload = "auto";
+    video.style.position = "absolute";
+    video.style.top = "0";
+    video.style.right = "0";
+    video.style.bottom = "0";
+    video.style.left = "0";
+    video.style.width = "100%";
+    video.style.height = "100%";
+    video.style.zIndex = "1";
+    video.style.objectFit = "contain";
+    video.style.background = "#000";
+    video.style.visibility = "visible";
+
+    video.onloadedmetadata = function () {
+        var duration = getPlayerDuration();
+
+        document.getElementById("player-duration").textContent =
+            formatPlayerTime(duration);
+
+        if (startPosition > 0 && duration > 0) {
+            seekPlayerTo(Math.min(startPosition, duration));
+        }
+    };
+
+    video.onplaying = function () {
+        playerPlaying = true;
+        playerPaused = false;
+        playerStatus.textContent = "";
+        updatePlayerControls();
+        showPlayerFooter();
+    };
+
+    video.onwaiting = function () {
+        playerStatus.textContent = "در حال بارگذاری...";
+    };
+
+    video.onerror = function () {
+        var error = video.error;
+        var errorCode = error ? error.code : "unknown";
+
+        playerPlaying = false;
+        playerStatus.textContent = "پخش این فرمت یا کدک پشتیبانی نمی‌شود.";
+
+        updatePlayerControls();
+
+        console.log("[Bisnor HTML5] Playback error:", errorCode);
+        console.log("[Bisnor HTML5] Source:", url);
+    };
+
+    video.ontimeupdate = function () {
+        if (!playerOpen || seekHoldTimer) return;
+
+        var currentTime = getPlayerCurrentTime();
+        var duration = getPlayerDuration();
+
+        if (currentTime <= 0) return;
+
+        playerStatus.textContent = "";
+        updatePlayerSeekbar(currentTime);
+
+        if (currentTime - lastProgressSavedTime >= 5000) {
+            lastProgressSavedTime = currentTime;
+            savePlaybackProgress(currentTime, duration);
+        }
+    };
+
+    video.onended = function () {
+        var duration = getPlayerDuration();
+        savePlaybackProgress(0, duration);
+        closePlayer();
+    };
+
+    function beginPlayback() {
+        if (!playerOpen) return;
+
+        var result = video.play();
+
+        if (result && typeof result.catch === "function") {
+            result.catch(function (error) {
+                playerPlaying = false;
+                playerPaused = false;
+                playerStatus.textContent = "شروع پخش ناموفق بود.";
+                console.log("[Bisnor Player] Play error:", error.message);
+            });
         }
     }
 
-    function startSeekHold(forward) {
-        if (!playerOpen || !window.webapis || !webapis.avplay) return;
-
-        var direction = forward ? 1 : -1;
-
-        if (seekHoldTimer) {
-            if (seekHoldDirection === direction) return;
-            stopSeekHold();
+    if (mode === "hls") {
+        if (!window.Hls || !Hls.isSupported()) {
+            playerStatus.textContent = "موتور HLS در این دستگاه در دسترس نیست.";
+            return;
         }
 
         try {
-            // تایمر مخفی شدن Header و Footer را متوقف کن
-            if (playerFooterTimer) {
-                clearTimeout(playerFooterTimer);
-                playerFooterTimer = null;
-            }
+            hlsPlayer = new Hls({
+                enableWorker: false,
+                autoStartLoad: true,
+                debug: false
+            });
 
-            // Header و Footer را نمایش بده
-            var footer = document.querySelector(".player-footer");
-            var header = document.querySelector(".player-header");
+            hlsPlayer.on(Hls.Events.MEDIA_ATTACHED, function () {
+                hlsPlayer.loadSource(url);
+            });
 
-            if (footer) footer.classList.remove("hidden");
-            if (header) header.classList.remove("hidden");
+            hlsPlayer.on(Hls.Events.MANIFEST_PARSED, function () {
+                playerStatus.textContent = "استریم دریافت شد؛ شروع پخش...";
+                beginPlayback();
+            });
 
-            seekHoldDirection = direction;
-            seekHoldDuration = webapis.avplay.getDuration() || 0;
-            seekTargetTime = webapis.avplay.getCurrentTime() || 0;
+            hlsPlayer.on(Hls.Events.ERROR, function (event, data) {
+                if (!data.fatal) return;
 
-            if (seekTargetTime < 0) seekTargetTime = 0;
+                if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                    playerStatus.textContent = "خطای ارتباط با استریم؛ تلاش مجدد...";
 
-            seekTargetTime += direction * 20000;
+                    try {
+                        hlsPlayer.startLoad();
+                    } catch (e) {}
 
-            seekHoldTimer = setInterval(function () {
-                if (!playerOpen) {
-                    stopSeekHold();
                     return;
                 }
 
-                seekTargetTime += direction * 20000;
+                if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                    playerStatus.textContent = "در حال بازیابی خطای ویدئو...";
 
-                var duration = 0;
+                    try {
+                        hlsPlayer.recoverMediaError();
+                    } catch (e) {
+                        playerPlaying = false;
+                        playerStatus.textContent = "این استریم با دستگاه سازگار نیست.";
+                    }
 
-                try {
-                    duration = webapis.avplay.getDuration() || seekHoldDuration;
-                } catch (e) { }
-
-                if (duration > 0) {
-                    seekHoldDuration = duration;
-                    seekTargetTime = Math.max(0, Math.min(duration, seekTargetTime));
-                    updatePlayerSeekbar(seekTargetTime);
-                } else {
-                    document.getElementById("player-current-time").textContent =
-                        formatPlayerTime(seekTargetTime);
+                    return;
                 }
-            }, 350);
 
-            updatePlayerSeekbar(seekTargetTime);
+                playerPlaying = false;
+                playerPaused = false;
+                playerStatus.textContent = "خطای HLS: " + data.details;
+                updatePlayerControls();
+            });
+
+            playerStatus.textContent = "در حال دریافت استریم...";
+            hlsPlayer.attachMedia(video);
+
         } catch (e) {
-            stopSeekHold();
-            console.log("[Bisnor TV] Seek hold error: " + e.message);
+            playerPlaying = false;
+            playerStatus.textContent = "راه‌اندازی HLS ناموفق بود.";
+            console.log("[Bisnor HLS] Start error:", e.message);
         }
+
+        return;
     }
 
-    function stopSeekHold() {
-        if (!seekHoldTimer) return;
+    video.src = url;
+    playerStatus.textContent = "در حال بارگذاری ویدئو...";
+    video.load();
 
-        clearInterval(seekHoldTimer);
-        seekHoldTimer = null;
+    if (video.readyState >= 2) {
+        beginPlayback();
+    } else {
+        video.onloadeddata = beginPlayback;
+    }
+}
 
-        var target = seekTargetTime;
-        seekHoldDirection = 0;
+function startPlayerPlayback(startPosition) {
+    if (!playerSourceUrl) return;
 
-        if (playerPlaying && window.webapis && webapis.avplay) {
-            try {
-                var duration = webapis.avplay.getDuration();
+    var video = getActiveVideo();
+    var cleanUrl = playerSourceUrl.split("?")[0]
+        .split("#")[0]
+        .toLowerCase();
 
-                if (duration > 0) {
-                    target = Math.max(0, Math.min(duration, target));
-                }
+    var isHls = /\.m3u8$/i.test(cleanUrl);
+    var isMp4 = /\.mp4$/i.test(cleanUrl);
+    var isMkv = /\.mkv$/i.test(cleanUrl);
 
-                webapis.avplay.seekTo(
-                    target,
-                    function () {
-                        console.log("[Bisnor TV] Seek completed");
-                    },
-                    function (error) {
-                        console.log("[Bisnor TV] Seek error: " + error);
-                    },
-                );
-            } catch (e) {
-                console.log("[Bisnor TV] Seek error: " + e.message);
+    if (isHls) {
+        if (window.Hls && Hls.isSupported()) {
+            startBrowserPlayback(playerSourceUrl, startPosition, "hls");
+            return;
+        }
+
+        if (video && video.canPlayType("application/vnd.apple.mpegurl")) {
+            startBrowserPlayback(playerSourceUrl, startPosition, "html5");
+            return;
+        }
+
+        if (window.webapis && webapis.avplay) {
+            startAvPlayback(startPosition);
+            return;
+        }
+
+        document.getElementById("player-status").textContent =
+            "هیچ موتور سازگاری برای HLS موجود نیست.";
+
+        return;
+    }
+
+    if (isMp4 && video && video.canPlayType("video/mp4")) {
+        startBrowserPlayback(playerSourceUrl, startPosition, "html5");
+        return;
+    }
+
+    if ((isMp4 || isMkv || !isHls) &&
+        window.webapis && webapis.avplay) {
+        startAvPlayback(startPosition);
+        return;
+    }
+
+    document.getElementById("player-status").textContent =
+        "فرمت این فایل در دستگاه پشتیبانی نمی‌شود.";
+}
+
+    function startSeekHold(forward) {
+    if (!playerOpen || !playerPlaying) return;
+
+    var direction = forward ? 1 : -1;
+
+    if (seekHoldTimer) {
+        if (seekHoldDirection === direction) return;
+        stopSeekHold();
+    }
+
+    try {
+        if (playerFooterTimer) {
+            clearTimeout(playerFooterTimer);
+            playerFooterTimer = null;
+        }
+
+        var footer = document.querySelector(".player-footer");
+        var header = document.querySelector(".player-header");
+
+        if (footer) footer.classList.remove("hidden");
+        if (header) header.classList.remove("hidden");
+
+        seekHoldDirection = direction;
+        seekHoldDuration = getPlayerDuration();
+        seekTargetTime = getPlayerCurrentTime();
+
+        if (seekTargetTime < 0) seekTargetTime = 0;
+
+        seekTargetTime += direction * 20000;
+
+        seekHoldTimer = setInterval(function () {
+            if (!playerOpen) {
+                stopSeekHold();
+                return;
             }
-        }
 
-        seekHoldDuration = 0;
+            seekTargetTime += direction * 20000;
 
-        // بعد از رها کردن دکمه، تایمر ۵ ثانیه‌ای از نو شروع شود
-        showPlayerFooter();
+            var duration = getPlayerDuration() || seekHoldDuration;
+
+            if (duration > 0) {
+                seekHoldDuration = duration;
+                seekTargetTime = Math.max(0, Math.min(duration, seekTargetTime));
+                updatePlayerSeekbar(seekTargetTime);
+            } else {
+                document.getElementById("player-current-time").textContent =
+                    formatPlayerTime(seekTargetTime);
+            }
+        }, 350);
+
+        updatePlayerSeekbar(seekTargetTime);
+    } catch (e) {
+        stopSeekHold();
+        console.log("[Bisnor TV] Seek hold error:", e.message);
     }
+}
+
+function stopSeekHold() {
+    if (!seekHoldTimer) return;
+
+    clearInterval(seekHoldTimer);
+    seekHoldTimer = null;
+
+    var target = seekTargetTime;
+    seekHoldDirection = 0;
+
+    if (playerPlaying) {
+        seekPlayerTo(target);
+    }
+
+    seekHoldDuration = 0;
+    showPlayerFooter();
+}
+
     function updateSelection() {
         if (lastFocusedCard) {
             lastFocusedCard.classList.remove("active");
@@ -1990,7 +2387,9 @@ try {
 
         var playerScreen = document.getElementById("player-screen");
         var playerStatus = document.getElementById("player-status");
-
+        stopAvPlayback();
+        destroyBrowserPlayer();
+        playerEngine = "avplay";
         try {
             var avPlayerElement = document.getElementById("av-player");
 
@@ -2086,7 +2485,18 @@ try {
                             return;
                         }
 
-                        webapis.avplay.play();
+                        if (playerEngine === "avplay") {
+                            webapis.avplay.play();
+                        } else {
+                            var video = getActiveVideo();
+                            var result = video.play();
+
+                            if (result && typeof result.catch === "function") {
+                                result.catch(function (error) {
+                                    console.log("[Bisnor Player] Resume error:", error.message);
+                                });
+                            }
+                        }
                         playerPlaying = true;
                         playerPaused = false;
 
@@ -2234,7 +2644,7 @@ try {
     }
 
     function pausePlayer() {
-        if (!playerOpen || !playerPlaying || !window.webapis || !webapis.avplay) {
+        if (!playerOpen || !playerPlaying) return;
             return;
         }
 
@@ -2243,10 +2653,14 @@ try {
                 stopSeekHold();
             }
 
-            playerPausedPosition = webapis.avplay.getCurrentTime() || 0;
-            playerSavedDuration = webapis.avplay.getDuration() || 0;
+playerPausedPosition = getPlayerCurrentTime();
+playerSavedDuration = getPlayerDuration();
 
-            webapis.avplay.pause();
+           if (playerEngine === "avplay") {
+    webapis.avplay.pause();
+} else {
+    getActiveVideo().pause();
+}
 
             playerPlaying = false;
             playerPaused = true;
@@ -2311,11 +2725,6 @@ try {
             return;
         }
 
-        if (!window.webapis || !webapis.avplay) {
-            alert("AVPlay در این دستگاه در دسترس نیست.");
-            return;
-        }
-
         currentPlaybackMedia = activeMedia || media;
         lastProgressSavedTime = 0;
 
@@ -2351,53 +2760,46 @@ try {
         showPlayerFooter();
         updatePlayerControls();
 
-        startAvPlayback(resumePosition || 0);
+        startPlayerPlayback(resumePosition || 0);
     }
 
-    function closePlayer() {
-        try {
-            if (window.webapis && webapis.avplay) {
-                var currentTime = webapis.avplay.getCurrentTime() || 0;
-                var duration = webapis.avplay.getDuration() || 0;
+function closePlayer() {
+    try {
+        var currentTime = getPlayerCurrentTime();
+        var duration = getPlayerDuration();
 
-                savePlaybackProgress(currentTime, duration);
-            }
-        } catch (e) {
-            console.log("[Bisnor TV] Progress save error: " + e.message);
-        }
-        try {
-            if (window.webapis && webapis.avplay) {
-                var state = webapis.avplay.getState();
-
-                if (state !== "NONE") {
-                    webapis.avplay.stop();
-                    webapis.avplay.close();
-                }
-            }
-        } catch (e) {
-            console.log("[Bisnor TV] Close player: " + e.message);
-        }
-
-        if (seekHoldTimer) {
-            clearInterval(seekHoldTimer);
-            seekHoldTimer = null;
-        }
-
-        hidePlayerFooter();
-
-        document.getElementById("player-screen").style.display = "none";
-
-        playerOpen = false;
-        playerPlaying = false;
-        playerPaused = false;
-        playerSourceUrl = "";
-        playerPausedPosition = 0;
-        playerSavedDuration = 0;
-        playerControlsFocus = false;
-        playerControlIndex = 0;
-
-        updatePlayerControls();
+        savePlaybackProgress(currentTime, duration);
+    } catch (e) {
+        console.log("[Bisnor TV] Progress save error:", e.message);
     }
+
+    if (playerEngine === "avplay") {
+        stopAvPlayback();
+    }
+
+    destroyBrowserPlayer();
+
+    if (seekHoldTimer) {
+        clearInterval(seekHoldTimer);
+        seekHoldTimer = null;
+    }
+
+    hidePlayerFooter();
+
+    document.getElementById("player-screen").style.display = "none";
+
+    playerOpen = false;
+    playerPlaying = false;
+    playerPaused = false;
+    playerSourceUrl = "";
+    playerPausedPosition = 0;
+    playerSavedDuration = 0;
+    playerControlsFocus = false;
+    playerControlIndex = 0;
+    playerEngine = "";
+
+    updatePlayerControls();
+}
 
     function moveSearchSelection(direction) {
         var cards = searchResultsContainer.querySelectorAll(".card");

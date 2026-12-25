@@ -1307,3 +1307,123 @@ button {
     background: #e50914;
     box-shadow: 0 0 18px rgba(229,9,20,.75);
 }
+
+/* =========================================================
+   HTML5 / HLS VIDEO ENGINE
+   ========================================================= */
+
+#html-player {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+#player-screen #html-player:focus {
+    outline: none;
+}
+
+#player-screen .player-header,
+#player-screen #player-status,
+#player-screen .player-footer {
+    z-index: 3;
+}
+
+/* TIZEN 5 - Rounded button focus border */
+
+#hero .primary-btn.active,
+#hero #hero-open.active,
+#details button.active,
+#search-form button.active {
+    outline: none !important;
+    border: 3px solid #fff !important;
+    box-sizing: border-box !important;
+}
+
+#details #back-button.active,
+#details #continue-button.active {
+    border: 3px solid #fff !important;
+    outline: none !important;
+    border-radius: 200px !important;
+    box-sizing: border-box !important;
+}
+
+#details #back-button {
+    border: 1px solid rgba(255,255,255,.12);
+    color: #fff !important;
+}
+
+#details #back-button.active {
+    background: linear-gradient(135deg, #ff5050, #fa3131) !important;
+    color: #fff !important;
+    border-color: #ffa5a5 !important;
+    box-shadow: 0 0 25px rgb(235 84 84 / 40%) !important;
+}
+
+/* HERO - SEAMLESS BLEND INTO HOME BACKGROUND */
+
+#app {
+    background: #080808 !important;
+}
+
+.hero {
+    position: relative;
+    isolation: isolate;
+    box-shadow: 0 35px 55px -20px #080808;
+}
+
+.hero::before {
+    background:
+        linear-gradient(
+            0deg,
+            #080808 0%,
+            rgba(8, 8, 8, .96) 5%,
+            rgba(8, 8, 8, .82) 14%,
+            rgba(8, 8, 8, .48) 28%,
+            rgba(8, 8, 8, .16) 43%,
+            transparent 62%
+        ),
+        linear-gradient(
+            270deg,
+            rgba(8, 8, 8, .97) 0%,
+            rgba(8, 8, 8, .78) 34%,
+            rgba(8, 8, 8, .18) 100%
+        ) !important;
+}
+
+.movie-section:first-of-type {
+    background: transparent;
+}
+
+#player-screen #html-player {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    display: none;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    background: #000;
+    border: 0;
+    outline: none;
+}
+
+#player-screen #html-player::-webkit-media-controls {
+    display: none !important;
+}
+
+#player-screen #html-player:focus {
+    outline: none;
+}
