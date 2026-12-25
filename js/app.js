@@ -2620,73 +2620,80 @@ function stopSeekHold() {
         playerControlIndex = 0;
     }
 
-    function resumePlayer() {
-        if (!playerOpen || !playerPaused || !playerSourceUrl) {
-            return;
-        }
 
-        try {
+function resumePlayer() {
+    if (!playerOpen || !playerPaused || !playerSourceUrl) return;
+
+    try {
+        if (playerEngine === "avplay") {
             webapis.avplay.play();
+        } else {
+            var video = getActiveVideo();
+            if (!video) return;
 
-            playerPaused = false;
-            playerPlaying = true;
+            var result = video.play();
 
-            document.getElementById("player-status").textContent = "";
-
-            updatePlayerControls();
-            showPlayerFooter();
-
-            console.log("[Bisnor TV] Playback resumed");
-
-        } catch (e) {
-            console.log("[Bisnor TV] Resume error: " + e.message);
-        }
-    }
-
-    function pausePlayer() {
-        if (!playerOpen || !playerPlaying) return;
-            return;
-        }
-
-        try {
-            if (seekHoldTimer) {
-                stopSeekHold();
+            if (result && typeof result.catch === "function") {
+                result.catch(function (error) {
+                    console.log("[Bisnor Player] Resume error:", error.message);
+                });
             }
+        }
 
-playerPausedPosition = getPlayerCurrentTime();
-playerSavedDuration = getPlayerDuration();
+        playerPaused = false;
+        playerPlaying = true;
 
-           if (playerEngine === "avplay") {
-    webapis.avplay.pause();
-} else {
-    getActiveVideo().pause();
+        document.getElementById("player-status").textContent = "";
+        updatePlayerControls();
+        showPlayerFooter();
+
+        console.log("[Bisnor TV] Playback resumed");
+    } catch (e) {
+        console.log("[Bisnor TV] Resume error: " + e.message);
+    }
 }
 
-            playerPlaying = false;
-            playerPaused = true;
+function pausePlayer() {
+    if (!playerOpen || !playerPlaying) return;
 
-            document.getElementById("player-status").textContent = "";
-
-            document.getElementById("player-current-time").textContent =
-                formatPlayerTime(playerPausedPosition);
-
-            document.getElementById("player-duration").textContent =
-                formatPlayerTime(playerSavedDuration);
-
-            if (playerSavedDuration > 0) {
-                document.getElementById("player-seekbar-progress").style.width =
-                    (playerPausedPosition / playerSavedDuration * 100) + "%";
-            }
-
-            updatePlayerControls();
-            showPlayerFooter();
-
-            console.log("[Bisnor TV] Playback paused and frame preserved");
-
-        } catch (e) {
-            console.log("[Bisnor TV] Pause error: " + e.message);
+    try {
+        if (seekHoldTimer) {
+            stopSeekHold();
         }
+
+        playerPausedPosition = getPlayerCurrentTime();
+        playerSavedDuration = getPlayerDuration();
+
+        if (playerEngine === "avplay") {
+            webapis.avplay.pause();
+        } else {
+            var video = getActiveVideo();
+            if (video) video.pause();
+        }
+
+        playerPlaying = false;
+        playerPaused = true;
+
+        document.getElementById("player-status").textContent = "";
+        document.getElementById("player-current-time").textContent =
+            formatPlayerTime(playerPausedPosition);
+        document.getElementById("player-duration").textContent =
+            formatPlayerTime(playerSavedDuration);
+
+        if (playerSavedDuration > 0) {
+            document.getElementById("player-seekbar-progress").style.width =
+                (playerPausedPosition / playerSavedDuration * 100) + "%";
+        }
+
+        updatePlayerControls();
+        showPlayerFooter();
+
+        console.log("[Bisnor TV] Playback paused and frame preserved");
+    } catch (e) {
+        console.log("[Bisnor Player] Pause error: " + e.message);
     }
+}
+
 
 
     function playMedia(media, useFirstSource, sourceOverride, resumePosition) {
