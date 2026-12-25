@@ -136,7 +136,7 @@ try {
     var heroMeta = document.getElementById("hero-meta");
     var heroOpen = document.getElementById("hero-open");
     var backButton = document.getElementById("back-button");
-var detailScrollTimer = null;
+    var detailScrollTimer = null;
     var dataByRow = {
         recent: [],
         movies: [],
@@ -161,61 +161,61 @@ var detailScrollTimer = null;
     continueButton.disabled = true;
     continueButton.style.opacity = "0.5";
     function updateDetailsSelection() {
-    var hasContinue = continueButton.style.display !== "none";
+        var hasContinue = continueButton.style.display !== "none";
 
-    continueButton.classList.toggle(
-        "active",
-        detailFocusArea === "buttons" && hasContinue && detailButtonSelected === 0
-    );
+        continueButton.classList.toggle(
+            "active",
+            detailFocusArea === "buttons" && hasContinue && detailButtonSelected === 0
+        );
 
-    backButton.classList.toggle(
-        "active",
-        detailFocusArea === "buttons" &&
-        (!hasContinue || detailButtonSelected === 1)
-    );
+        backButton.classList.toggle(
+            "active",
+            detailFocusArea === "buttons" &&
+            (!hasContinue || detailButtonSelected === 1)
+        );
 
-    var detailInfo = document.querySelector(".detail-info");
-    if (!detailInfo) return;
+        var detailInfo = document.querySelector(".detail-info");
+        if (!detailInfo) return;
 
-    if (detailScrollTimer) {
-        clearTimeout(detailScrollTimer);
+        if (detailScrollTimer) {
+            clearTimeout(detailScrollTimer);
+        }
+
+        detailScrollTimer = setTimeout(function () {
+            if (!detailOpen) return;
+
+            var focusedItem = null;
+
+            if (detailFocusArea === "buttons") {
+                focusedItem = hasContinue && detailButtonSelected === 0
+                    ? continueButton
+                    : backButton;
+            } else if (detailFocusArea === "seasons") {
+                focusedItem = seasonList.querySelector(".selector-item.focused");
+            } else if (detailFocusArea === "qualities") {
+                focusedItem = qualityList.querySelector(".selector-item.focused");
+            } else if (detailFocusArea === "episodes") {
+                focusedItem = episodeList.querySelector(".selector-item.focused");
+            } else if (detailFocusArea === "movie-qualities") {
+                focusedItem = movieQualityList.querySelector(".selector-item.focused");
+            }
+
+            if (!focusedItem) return;
+
+            var containerRect = detailInfo.getBoundingClientRect();
+            var itemRect = focusedItem.getBoundingClientRect();
+
+            var visibleTop = containerRect.top + detailInfo.clientTop + 18;
+            var visibleBottom = containerRect.top + detailInfo.clientTop +
+                detailInfo.clientHeight - 18;
+
+            if (itemRect.top < visibleTop) {
+                detailInfo.scrollTop -= visibleTop - itemRect.top;
+            } else if (itemRect.bottom > visibleBottom) {
+                detailInfo.scrollTop += itemRect.bottom - visibleBottom;
+            }
+        }, 0);
     }
-
-    detailScrollTimer = setTimeout(function () {
-        if (!detailOpen) return;
-
-        var focusedItem = null;
-
-        if (detailFocusArea === "buttons") {
-            focusedItem = hasContinue && detailButtonSelected === 0
-                ? continueButton
-                : backButton;
-        } else if (detailFocusArea === "seasons") {
-            focusedItem = seasonList.querySelector(".selector-item.focused");
-        } else if (detailFocusArea === "qualities") {
-            focusedItem = qualityList.querySelector(".selector-item.focused");
-        } else if (detailFocusArea === "episodes") {
-            focusedItem = episodeList.querySelector(".selector-item.focused");
-        } else if (detailFocusArea === "movie-qualities") {
-            focusedItem = movieQualityList.querySelector(".selector-item.focused");
-        }
-
-        if (!focusedItem) return;
-
-        var containerRect = detailInfo.getBoundingClientRect();
-        var itemRect = focusedItem.getBoundingClientRect();
-
-        var visibleTop = containerRect.top + detailInfo.clientTop + 18;
-        var visibleBottom = containerRect.top + detailInfo.clientTop +
-            detailInfo.clientHeight - 18;
-
-        if (itemRect.top < visibleTop) {
-            detailInfo.scrollTop -= visibleTop - itemRect.top;
-        } else if (itemRect.bottom > visibleBottom) {
-            detailInfo.scrollTop += itemRect.bottom - visibleBottom;
-        }
-    }, 0);
-}
 
     function moveEpisodeSelection(direction) {
         var items = episodeList.querySelectorAll(".selector-item");
@@ -696,42 +696,42 @@ var detailScrollTimer = null;
     }
 
     function deleteRecentMedia(index) {
-    var items = loadRecentMedia();
+        var items = loadRecentMedia();
 
-    if (index < 0 || index >= items.length) return;
+        if (index < 0 || index >= items.length) return;
 
-    items.splice(index, 1);
+        items.splice(index, 1);
 
-    saveRecentMedia(items);
-    dataByRow.recent = items;
-    recentDeleteFocused = false;
+        saveRecentMedia(items);
+        dataByRow.recent = items;
+        recentDeleteFocused = false;
 
-    if (selected >= items.length) {
-        selected = Math.max(0, items.length - 1);
-    }
+        if (selected >= items.length) {
+            selected = Math.max(0, items.length - 1);
+        }
 
-    if (!items.length) {
-        selectedRow = 1;
-        selected = 0;
+        if (!items.length) {
+            selectedRow = 1;
+            selected = 0;
+
+            renderRow(0, function () {
+                if (dataByRow.movies.length) {
+                    selectNearestInRow(1);
+                } else {
+                    updateSelection();
+                }
+
+                updateStatus();
+            });
+
+            return;
+        }
 
         renderRow(0, function () {
-            if (dataByRow.movies.length) {
-                selectNearestInRow(1);
-            } else {
-                updateSelection();
-            }
-
+            updateSelection();
             updateStatus();
         });
-
-        return;
     }
-
-    renderRow(0, function () {
-        updateSelection();
-        updateStatus();
-    });
-}
 
     function rememberRecentMedia(media) {
         if (!media || !media.title) return;
@@ -1338,12 +1338,12 @@ var detailScrollTimer = null;
                 card.classList.add("active");
                 var deleteButton = card.querySelector(".recent-delete-button");
 
-if (deleteButton) {
-    deleteButton.classList.toggle(
-        "focused",
-        ROWS[selectedRow].key === "recent" && recentDeleteFocused
-    );
-}
+                if (deleteButton) {
+                    deleteButton.classList.toggle(
+                        "focused",
+                        ROWS[selectedRow].key === "recent" && recentDeleteFocused
+                    );
+                }
                 lastFocusedCard = card;
 
                 var cardRect = card.getBoundingClientRect();
@@ -1509,23 +1509,23 @@ if (deleteButton) {
             }
             var saved = activeMedia;
 
-var hasSavedSelection = (
-    Number(saved.position) > 0 ||
-    !!saved.lastSeasonTitle ||
-    !!saved.lastQualityTitle ||
-    !!saved.lastEpisodeTitle
-);
+            var hasSavedSelection = (
+                Number(saved.position) > 0 ||
+                !!saved.lastSeasonTitle ||
+                !!saved.lastQualityTitle ||
+                !!saved.lastEpisodeTitle
+            );
 
-if (!hasSavedSelection) {
-    detailFocusArea = "seasons";
-    selectedSeasonIndex = 0;
-    selectedQualityIndex = 0;
-    selectedEpisodeIndex = 0;
-    updateSeriesFocus();
-    return;
-}
+            if (!hasSavedSelection) {
+                detailFocusArea = "seasons";
+                selectedSeasonIndex = 0;
+                selectedQualityIndex = 0;
+                selectedEpisodeIndex = 0;
+                updateSeriesFocus();
+                return;
+            }
 
-var seasonIndex = 0;    
+            var seasonIndex = 0;
             var saved = activeMedia;
             var seasonIndex = 0;
 
@@ -1596,50 +1596,50 @@ var seasonIndex = 0;
     }
 
     function selectSeriesSeason(index) {
-    if (index < 0 || index >= seriesSeasons.length) return;
+        if (index < 0 || index >= seriesSeasons.length) return;
 
-    selectedSeasonIndex = index;
-    selectedQualityIndex = 0;
-    selectedEpisodeIndex = 0;
+        selectedSeasonIndex = index;
+        selectedQualityIndex = 0;
+        selectedEpisodeIndex = 0;
 
-    var seasonItems = seasonList.querySelectorAll(".selector-item");
+        var seasonItems = seasonList.querySelectorAll(".selector-item");
 
-    for (var i = 0; i < seasonItems.length; i++) {
-        seasonItems[i].classList.toggle("active", i === index);
-    }
+        for (var i = 0; i < seasonItems.length; i++) {
+            seasonItems[i].classList.toggle("active", i === index);
+        }
 
-    var qualities = seriesSeasons[index].qualities || [];
+        var qualities = seriesSeasons[index].qualities || [];
 
-    qualityList.innerHTML = "";
-    episodeList.innerHTML = "";
+        qualityList.innerHTML = "";
+        episodeList.innerHTML = "";
 
-    if (!qualities.length) {
-        qualityList.textContent = "کیفیتی برای این فصل موجود نیست.";
-        episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
+        if (!qualities.length) {
+            qualityList.textContent = "کیفیتی برای این فصل موجود نیست.";
+            episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
+            updateSeriesFocus();
+            return;
+        }
+
+        for (var j = 0; j < qualities.length; j++) {
+            (function (qualityIndex) {
+                var item = document.createElement("div");
+
+                item.className = "selector-item";
+                item.textContent = qualities[qualityIndex].title;
+
+                item.addEventListener("click", function () {
+                    detailFocusArea = "qualities";
+                    selectSeriesQuality(qualityIndex);
+                });
+
+                qualityList.appendChild(item);
+            })(j);
+        }
+
+        episodeList.textContent = "ابتدا کیفیت را انتخاب کنید.";
+
         updateSeriesFocus();
-        return;
     }
-
-    for (var j = 0; j < qualities.length; j++) {
-        (function (qualityIndex) {
-            var item = document.createElement("div");
-
-            item.className = "selector-item";
-            item.textContent = qualities[qualityIndex].title;
-
-            item.addEventListener("click", function () {
-                detailFocusArea = "qualities";
-                selectSeriesQuality(qualityIndex);
-            });
-
-            qualityList.appendChild(item);
-        })(j);
-    }
-
-    episodeList.textContent = "ابتدا کیفیت را انتخاب کنید.";
-
-    updateSeriesFocus();
-}
 
     function selectSeriesQuality(index) {
         if (!seriesSeasons[selectedSeasonIndex]) return;
@@ -2877,51 +2877,51 @@ var seasonIndex = 0;
             event.stopPropagation();
             return;
         }
-        
+
         if (selectedRow === 0 && ROWS[selectedRow].key === "recent") {
-    if (recentDeleteFocused) {
-        if (isUp || isBack) {
-            recentDeleteFocused = false;
-            updateSelection();
+            if (recentDeleteFocused) {
+                if (isUp || isBack) {
+                    recentDeleteFocused = false;
+                    updateSelection();
 
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
 
-        if (isOK) {
-            deleteRecentMedia(selected);
+                if (isOK) {
+                    deleteRecentMedia(selected);
 
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
 
-        if (isLeft || isRight) {
-            var nextRecent = selected + (isLeft ? 1 : -1);
+                if (isLeft || isRight) {
+                    var nextRecent = selected + (isLeft ? 1 : -1);
 
-            if (nextRecent >= 0 && nextRecent < dataByRow.recent.length) {
-                selected = nextRecent;
+                    if (nextRecent >= 0 && nextRecent < dataByRow.recent.length) {
+                        selected = nextRecent;
+                        updateSelection();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                }
+
+                if (isDown) {
+                    recentDeleteFocused = false;
+                }
+            } else if (isDown && dataByRow.recent.length) {
+                recentDeleteFocused = true;
                 updateSelection();
+
+                event.preventDefault();
+                event.stopPropagation();
+                return;
             }
-
-            event.preventDefault();
-            event.stopPropagation();
-            return;
         }
-
-        if (isDown) {
-            recentDeleteFocused = false;
-        }
-    } else if (isDown && dataByRow.recent.length) {
-        recentDeleteFocused = true;
-        updateSelection();
-
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-    }
-}
 
         if (isBack) return;
 
