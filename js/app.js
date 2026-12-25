@@ -149,6 +149,7 @@ try {
     var selected = 0;
     var heroSelected = false;
     var detailOpen = false;
+    var recentDeleteFocused = false;
     var activeMedia = null;
     var playerOpen = false;
     var detailButtonSelected = 0;
@@ -687,6 +688,43 @@ try {
         }
     }
 
+    function deleteRecentMedia(index) {
+    var items = loadRecentMedia();
+
+    if (index < 0 || index >= items.length) return;
+
+    items.splice(index, 1);
+
+    saveRecentMedia(items);
+    dataByRow.recent = items;
+    recentDeleteFocused = false;
+
+    if (selected >= items.length) {
+        selected = Math.max(0, items.length - 1);
+    }
+
+    if (!items.length) {
+        selectedRow = 1;
+        selected = 0;
+
+        renderRow(0, function () {
+            if (dataByRow.movies.length) {
+                selectNearestInRow(1);
+            } else {
+                updateSelection();
+            }
+
+            updateStatus();
+        });
+
+        return;
+    }
+
+    renderRow(0, function () {
+        updateSelection();
+        updateStatus();
+    });
+}
 
     function rememberRecentMedia(media) {
         if (!media || !media.title) return;
@@ -855,6 +893,21 @@ try {
                 card.className = "card";
                 card.setAttribute("data-index", i);
                 card.textContent = media.title;
+
+                if (config.key === "recent") {
+                    var deleteButton = document.createElement("button");
+
+                    deleteButton.type = "button";
+                    deleteButton.className = "recent-delete-button";
+                    deleteButton.setAttribute("aria-label", "حذف از لیست");
+
+                    deleteButton.addEventListener("click", function (event) {
+                        event.stopPropagation();
+                        deleteRecentMedia(i);
+                    });
+
+                    card.appendChild(deleteButton);
+                }
 
                 var poster = media.image || media.cover || media.backdrop;
 
@@ -1276,6 +1329,14 @@ try {
 
             if (card) {
                 card.classList.add("active");
+                var deleteButton = card.querySelector(".recent-delete-button");
+
+if (deleteButton) {
+    deleteButton.classList.toggle(
+        "focused",
+        ROWS[selectedRow].key === "recent" && recentDeleteFocused
+    );
+}
                 lastFocusedCard = card;
 
                 var cardRect = card.getBoundingClientRect();
@@ -2806,6 +2867,51 @@ try {
             event.stopPropagation();
             return;
         }
+        
+        if (selectedRow === 0 && ROWS[selectedRow].key === "recent") {
+    if (recentDeleteFocused) {
+        if (isUp || isBack) {
+            recentDeleteFocused = false;
+            updateSelection();
+
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
+        if (isOK) {
+            deleteRecentMedia(selected);
+
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
+        if (isLeft || isRight) {
+            var nextRecent = selected + (isLeft ? 1 : -1);
+
+            if (nextRecent >= 0 && nextRecent < dataByRow.recent.length) {
+                selected = nextRecent;
+                updateSelection();
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
+        if (isDown) {
+            recentDeleteFocused = false;
+        }
+    } else if (isDown && dataByRow.recent.length) {
+        recentDeleteFocused = true;
+        updateSelection();
+
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+}
 
         if (isBack) return;
 
