@@ -113,6 +113,9 @@ try {
     var seekHoldDirection = 0;
     var seekTargetTime = 0;
     var searchOpen = false;
+    var searchRequest = null;
+var searchRequestId = 0;
+var searchServerOffset = 0;
     var searchResults = [];
     var selectedSearchIndex = 0;
     var searchFocusArea = "input";
@@ -1139,6 +1142,13 @@ function continueWatching() {
 
     function closeSearch(keepState) {
         searchOpen = false;
+        searchRequestId++;
+
+        if (searchRequest) {
+            searchRequest.abort();
+            searchRequest = null;
+        }
+
         searchScreen.style.display = "none";
         document.getElementById("app").style.display = "block";
 
@@ -1152,64 +1162,208 @@ function continueWatching() {
         updateSelection();
     }
 
-    function searchMedia(query) {
-        query = String(query || "").trim();
+function fetchSearchEndpoint(path, done) {
+    var maxAttempts = API_SERVERS.length;
+    var attempt = 0;
+    var lastError = null;
+    var currentXhr = null;
+    var retryTimer = null;
+    var cancelled = false;
 
-        if (!query) {
-            searchStatus.textContent = "عبارت جست‌وجو را وارد کنید.";
+    if (!maxAttempts) {
+        done(new Error("هیچ سروری برای جست‌وجو وجود ندارد"));
+        return { abort: function () {} };
+    }
+
+    var startIndex = searchServerOffset % maxAttempts;
+    searchServerOffset++;
+
+    function abort() {
+        cancelled = true;
+
+        if (retryTimer) {
+            clearTimeout(retryTimer);
+            retryTimer = null;
+        }
+
+        if (currentXhr) {
+            currentXhr.abort();
+            currentXhr = null;
+        }
+    }
+
+    function tryNext() {
+        if (cancelled) return;
+
+        if (attempt >= maxAttempts) {
+            done(lastError || new Error("همه سرورهای جست‌وجو ناموفق بودند"));
             return;
         }
 
-        searchFocusArea = "input";
-        searchResults = [];
-        selectedSearchIndex = 0;
+        var serverIndex = (startIndex + attempt) % maxAttempts;
+        var server = API_SERVERS[serverIndex];
+        var xhr = new XMLHttpRequest();
+        var finished = false;
 
-        searchResultsContainer.innerHTML = "";
-        searchStatus.textContent = "در حال جست‌وجو...";
+        attempt++;
+        currentXhr = xhr;
 
-        var endpoint =
-            "/api/search/" + encodeURIComponent(query) + "/" + API_KEY + "/";
+        function finish(error, data) {
+            if (finished || cancelled) return;
 
-        fetchEndpoint(endpoint, function (error, raw) {
-            if (!searchOpen) return;
+            finished = true;
+            currentXhr = null;
 
-            if (error) {
-                searchStatus.textContent = "جست‌وجو ناموفق بود. دوباره تلاش کنید.";
-                console.log("[Bisnor TV] Search error: " + error.message);
+            if (!error) {
+                done(null, data);
                 return;
             }
 
-            var response = raw;
+            lastError = error;
 
-            if (typeof response === "string") {
-                try {
-                    response = JSON.parse(response);
-                } catch (e) {
-                    searchStatus.textContent = "پاسخ جست‌وجو نامعتبر است.";
-                    return;
-                }
+            console.log(
+                "[Bisnor Search] Server failed:",
+                server,
+                error.message
+            );
+
+            var status = error.status || 0;
+            var retryable =
+                status === 0 ||
+                status === 404 ||
+                status === 408 ||
+                status === 429 ||
+                status >= 500;
+
+            if (!retryable || attempt >= maxAttempts) {
+                done(error);
+                return;
             }
 
-            var posters =
-                response && Array.isArray(response.posters) ? response.posters : [];
+            retryTimer = setTimeout(function () {
+                retryTimer = null;
+                tryNext();
+            }, 300);
+        }
 
-            normalizeListAsync(posters, "movie", function (list) {
-                if (!searchOpen) return;
+        xhr.open("GET", server + path, true);
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.timeout = 5000;
 
-                searchResults = list;
-                selectedSearchIndex = 0;
-                searchFocusArea = list.length ? "results" : "input";
-                if (list.length) {
-                    searchInput.blur();
-                }
-                renderSearchResults();
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
 
-                searchStatus.textContent = list.length
-                    ? list.length + " نتیجه پیدا شد."
-                    : "نتیجه‌ای پیدا نشد.";
-            });
-        });
+            if (xhr.status >= 200 && xhr.status < 300) {
+                finish(null, xhr.responseText);
+            } else {
+                var error = new Error("HTTP " + xhr.status);
+                error.status = xhr.status;
+                finish(error);
+            }
+        };
+
+        xhr.onerror = function () {
+            var error = new Error("خطای ارتباط با سرور");
+            error.status = 0;
+            finish(error);
+        };
+
+        xhr.ontimeout = function () {
+            var error = new Error("مهلت اتصال تمام شد");
+            error.status = 0;
+            finish(error);
+        };
+
+        xhr.onabort = function () {};
+
+        xhr.send();
     }
+
+    tryNext();
+
+    return { abort: abort };
+}
+
+function searchMedia(query) {
+    query = String(query || "").trim();
+
+    if (!query) {
+        searchStatus.textContent = "عبارت جست‌وجو را وارد کنید.";
+        return;
+    }
+
+    if (
+        searchRequest &&
+        searchRequest.query === query
+    ) {
+        return;
+    }
+
+    if (searchRequest) {
+        searchRequest.abort();
+        searchRequest = null;
+    }
+
+    var requestId = ++searchRequestId;
+
+    searchFocusArea = "input";
+    searchResults = [];
+    selectedSearchIndex = 0;
+
+    searchResultsContainer.innerHTML = "";
+    searchStatus.textContent = "در حال جست‌وجو...";
+
+    var endpoint =
+        "/api/search/" + encodeURIComponent(query) + "/" + API_KEY + "/";
+
+    searchRequest = fetchSearchEndpoint(endpoint, function (error, raw) {
+        if (requestId !== searchRequestId || !searchOpen) return;
+
+        searchRequest = null;
+
+        if (error) {
+            searchStatus.textContent = "جست‌وجو ناموفق بود. دوباره تلاش کنید.";
+            console.log("[Bisnor TV] Search error: " + error.message);
+            return;
+        }
+
+        var response = raw;
+
+        if (typeof response === "string") {
+            try {
+                response = JSON.parse(response);
+            } catch (e) {
+                searchStatus.textContent = "پاسخ جست‌وجو نامعتبر است.";
+                return;
+            }
+        }
+
+        var posters =
+            response && Array.isArray(response.posters)
+                ? response.posters
+                : [];
+
+        normalizeListAsync(posters, "movie", function (list) {
+            if (requestId !== searchRequestId || !searchOpen) return;
+
+            searchResults = list;
+            selectedSearchIndex = 0;
+            searchFocusArea = list.length ? "results" : "input";
+
+            if (list.length) {
+                searchInput.blur();
+            }
+
+            renderSearchResults();
+
+            searchStatus.textContent = list.length
+                ? list.length + " نتیجه پیدا شد."
+                : "نتیجه‌ای پیدا نشد.";
+        });
+    });
+
+    searchRequest.query = query;
+}
 
     function renderSearchResults() {
         searchResultsContainer.innerHTML = "";
