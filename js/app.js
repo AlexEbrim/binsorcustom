@@ -2689,6 +2689,11 @@ try {
                     return;
                 }
 
+                activeMedia.lastSeasonTitle = season.title;
+                activeMedia.lastQualityTitle = quality.title;
+                activeMedia.lastEpisodeTitle = selectedEpisode.title;
+                activeMedia.lastEpisodeIndex = selectedEpisodeIndex;
+
                 var episodeMedia = {
                     title: activeMedia.title + " - " + selectedEpisode.title,
                     sources: selectedEpisode.sources,
@@ -2956,8 +2961,13 @@ try {
                 selected = 0;
 
                 updateSelection();
-            } else if (!heroSelected && isUp && selectedRow === 0) {
+            } else if (
+                !heroSelected &&
+                isUp &&
+                selectedRow === (dataByRow.recent.length ? 0 : 1)
+            ) {
                 heroSelected = true;
+                recentDeleteFocused = false;
 
                 updateSelection();
 
