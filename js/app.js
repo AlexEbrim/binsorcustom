@@ -2383,7 +2383,7 @@ hlsPlayer.on(Hls.Events.CUES_PARSED, function (event, data) {
         var cleanUrl = playerSourceUrl.split("?")[0]
             .split("#")[0]
             .toLowerCase();
-
+        console.log(cleanUrl);
         var isHls = /\.m3u8$/i.test(cleanUrl);
         var isMp4 = /\.mp4$/i.test(cleanUrl);
         var isMkv = /\.mkv$/i.test(cleanUrl);
