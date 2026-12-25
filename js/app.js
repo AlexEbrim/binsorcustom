@@ -2631,7 +2631,7 @@ try {
             avPlayerElement.style.width = "100vw";
             avPlayerElement.style.height = "100vh";
             avPlayerElement.style.zIndex = "1";
-
+            
             webapis.avplay.open(playerSourceUrl);
 
             webapis.avplay.setDisplayRect(
