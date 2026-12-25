@@ -696,12 +696,12 @@ button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 155px;
-    min-height: 52px;
     margin: 30px 0 15px;
+    min-width: 175px;
+    min-height: 52px;
     padding: 12px 25px;
     border: 1px solid rgba(255,255,255,.15);
-    border-radius: 11px;
+    border-radius: 200px;
     background: rgba(255,255,255,.08);
     color: #fff;
     font-family: inherit;
@@ -711,11 +711,12 @@ button {
 }
 
 #details #back-button.active {
-    border-color: #b6a5ff;
-    outline: 3px solid rgba(182,165,255,.4);
-    outline-offset: 4px;
-    background: linear-gradient(135deg, #8062ff, #573bd1);
-    box-shadow: 0 0 25px rgba(112,84,235,.4);
+    border-color: #ffa5a5;
+    outline: 1.5px solid rgb(249 182 182);
+    outline-offset: 0;
+    border-radius: 200px;
+    background: linear-gradient(135deg, #ff5050, #fa3131);
+    box-shadow: 0 0 25px rgb(235 84 84 / 40%);
 }
 
 
@@ -1118,8 +1119,8 @@ button {
     }
 
     #details #back-button {
-        min-height: 46px;
-        margin-top: 22px;
+        min-width: 175px;
+        min-height: 52px;
     }
 
 
@@ -1197,33 +1198,43 @@ button {
 .detail-actions {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    
+    flex-wrap: nowrap;
+    width: 100%;
+    margin-top: 22px;
+    padding-bottom: 20px;
+    box-sizing: border-box;
 }
 
 #details .detail-actions button {
-    margin: 30px 0 15px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin: 0 0 0 16px;
+}
+
+#details .detail-actions #continue-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 175px;
+    min-height: 52px;
+    text-align: center;
+}
+
+#details .detail-actions #back-button {
+    min-width: 175px;
+    min-height: 52px;
+    margin: 0;
 }
 
 #details #continue-button {
     border: 1px solid rgba(255,255,255,.12);
-    border-radius: 11px;
     background: linear-gradient(135deg, #8062ff, #573bd1);
     color: #fff;
-    min-width: 175px;
-    min-height: 52px;
-    margin-left: 16px;
+    outline-offset: 0;
+    border-radius: 200px;
 }
 
 #details #continue-button.active {
-    outline: 3px solid #fff;
-    outline-offset: 4px;
+    outline: 2px solid #fff;
     box-shadow: 0 0 25px rgba(112,84,235,.5);
-}
-
-#details #continue-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
 }
