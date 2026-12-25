@@ -44,9 +44,6 @@ try {
 
     var API_SERVERS = [
         "https://bisnor-pwa.drive-storage-hnn.workers.dev",
-        "https://server-hi-speed-iran.info",
-        "https://hostinnegar.com",
-        "https://windowsdiba.info",
     ];
 
     var ENDPOINTS = {
@@ -2912,40 +2909,79 @@ hlsPlayer.on(Hls.Events.CUES_PARSED, function (event, data) {
     }
 
     function getMovieQualityLabel(source) {
-        if (!source) return "تریلر";
+    if (!source) return "کیفیت نامشخص";
 
-        var values = [
-            source.quality,
-            source.resolution,
-            source.name,
-            source.title,
-            source.label,
-        ];
+    var quality = "";
 
-        var qualityRegex = /(2160|1440|1080|720|576|540|480|360)/i;
+    var values = [
+        source.quality,
+        source.resolution,
+        source.name,
+        source.title,
+        source.label
+    ];
 
-        for (var i = 0; i < values.length; i++) {
-            if (values[i] === undefined || values[i] === null) continue;
+    for (var i = 0; i < values.length; i++) {
+        if (values[i] === undefined || values[i] === null) continue;
 
-            var match = String(values[i]).match(qualityRegex);
+        var value = String(values[i]).trim();
 
-            if (match) {
-                return match[1] + "p";
-            }
+        if (value) {
+            quality = value;
+            break;
         }
-
-        if (source.url) {
-            var urlMatch = String(source.url).match(
-                /(?:^|[^0-9])(2160|1440|1080|720|576|540|480|360)\s*p?(?:[^0-9]|$)/i,
-            );
-
-            if (urlMatch) {
-                return urlMatch[1] + "p";
-            }
-        }
-
-        return "تریلر";
     }
+
+    if (!quality && source.url) {
+        var urlMatch = String(source.url).match(
+            /(2160|1440|1080|720|576|540|480|360)(?:p|x\d+)?/i
+        );
+
+        if (urlMatch) {
+            quality = urlMatch[0];
+        }
+    }
+
+    if (!quality) quality = "کیفیت نامشخص";
+
+    return quality;
+}
+
+function getMovieSourceDisplayLabel(source, index, sources) {
+    var parts = [];
+    var quality = getMovieQualityLabel(source);
+
+    parts.push(quality);
+
+    var size = source.size ||
+        source.filesize ||
+        source.file_size ||
+        source.volume ||
+        "";
+
+    if (size) {
+        parts.push(String(size));
+    }
+
+    var duplicateCount = 0;
+    var duplicateIndex = 0;
+
+    for (var i = 0; i < sources.length; i++) {
+        if (getMovieQualityLabel(sources[i]) === quality) {
+            duplicateCount++;
+
+            if (i <= index) {
+                duplicateIndex++;
+            }
+        }
+    }
+
+    if (duplicateCount > 1) {
+        parts.push("(" + duplicateIndex + ")");
+    }
+
+    return parts.join(" | ");
+}
 
     function loadMovieQualities(media) {
         movieSources = [];
@@ -2979,7 +3015,11 @@ hlsPlayer.on(Hls.Events.CUES_PARSED, function (event, data) {
                 var item = document.createElement("div");
 
                 item.className = "selector-item";
-                item.textContent = getMovieQualityLabel(movieSources[index]);
+                item.textContent = getMovieSourceDisplayLabel(
+    movieSources[index],
+    index,
+    movieSources
+);
 
                 item.addEventListener("click", function () {
                     selectedMovieQualityIndex = index;
