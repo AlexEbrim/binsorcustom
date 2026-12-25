@@ -2398,6 +2398,8 @@ function stopSeekHold() {
                 avPlayerElement.id = "av-player";
                 avPlayerElement.type = "application/avplayer";
                 avPlayerElement.className = "av-player-surface";
+                avPlayerElement.style.display = "block";
+                avPlayerElement.style.visibility = "visible";
 
                 playerScreen.insertBefore(avPlayerElement, playerScreen.firstChild);
             }
