@@ -189,10 +189,23 @@ try {
         var containerRect = detailInfo.getBoundingClientRect();
         var itemRect = focusedItem.getBoundingClientRect();
 
-        if (itemRect.top < containerRect.top) {
-            detailInfo.scrollTop -= containerRect.top - itemRect.top;
-        } else if (itemRect.bottom > containerRect.bottom) {
-            detailInfo.scrollTop += itemRect.bottom - containerRect.bottom;
+        var visibleTop = containerRect.top + detailInfo.clientTop + 20;
+        var visibleBottom = visibleTop + detailInfo.clientHeight - 40;
+
+        var scrollAmount = 0;
+
+        if (itemRect.top < visibleTop) {
+            scrollAmount = itemRect.top - visibleTop;
+        } else if (itemRect.bottom > visibleBottom) {
+            scrollAmount = itemRect.bottom - visibleBottom;
+        }
+
+        if (scrollAmount !== 0) {
+            var maxScroll = detailInfo.scrollHeight - detailInfo.clientHeight;
+            detailInfo.scrollTop = Math.max(
+                0,
+                Math.min(maxScroll, detailInfo.scrollTop + scrollAmount)
+            );
         }
     }
 

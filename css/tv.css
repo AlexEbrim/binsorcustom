@@ -1238,3 +1238,13 @@ button {
     outline: 2px solid #fff;
     box-shadow: 0 0 25px rgba(112,84,235,.5);
 }
+
+#details .detail-actions button {
+    width: 175px;
+    min-width: 175px;
+    max-width: 175px;
+    height: 52px;
+    min-height: 52px;
+    box-sizing: border-box;
+    padding: 0 15px;
+}
