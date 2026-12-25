@@ -521,62 +521,85 @@ var hlsPlayer = null;
     }
 
     function request(url, done) {
-        var xhr = new XMLHttpRequest();
-        var finished = false;
+    var xhr = new XMLHttpRequest();
+    var finished = false;
 
-        function finish(error, data) {
-            if (finished) return;
-            finished = true;
-            done(error, data);
-        }
-
-        xhr.open("GET", url, true);
-        xhr.setRequestHeader("Accept", "application/json");
-        xhr.timeout = 14000;
-
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState !== 4) return;
-
-            if (xhr.status >= 200 && xhr.status < 300) {
-                finish(null, xhr.responseText);
-            } else {
-                finish(new Error("HTTP " + xhr.status));
-            }
-        };
-
-        xhr.onerror = function () {
-            finish(new Error("خطای ارتباط با سرور"));
-        };
-
-        xhr.ontimeout = function () {
-            finish(new Error("مهلت اتصال تمام شد"));
-        };
-
-        xhr.send();
+    function finish(error, data) {
+        if (finished) return;
+        finished = true;
+        done(error, data);
     }
 
-    function fetchEndpoint(path, done) {
-        var serverIndex = 0;
+    xhr.open("GET", url, true);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.timeout = 4000;
 
-        function tryNext(lastError) {
-            if (serverIndex >= API_SERVERS.length) {
-                done(lastError || new Error("همه سرورها در دسترس نیستند"));
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+            finish(null, xhr.responseText);
+        } else {
+            var error = new Error("HTTP " + xhr.status);
+            error.status = xhr.status;
+            finish(error);
+        }
+    };
+
+    xhr.onerror = function () {
+        var error = new Error("خطای ارتباط با سرور");
+        error.status = 0;
+        finish(error);
+    };
+
+    xhr.ontimeout = function () {
+        var error = new Error("مهلت اتصال تمام شد");
+        error.status = 0;
+        finish(error);
+    };
+
+    xhr.send();
+}
+
+    function fetchEndpoint(path, done) {
+    var maxAttempts = Math.max(5, API_SERVERS.length);
+    var attempt = 0;
+    var lastError = null;
+
+    function tryNext() {
+        if (attempt >= maxAttempts) {
+            done(lastError || new Error("همه سرورها در دسترس نیستند"));
+            return;
+        }
+
+        var server = API_SERVERS[attempt % API_SERVERS.length];
+        attempt++;
+
+        request(server + path, function (error, data) {
+            if (!error) {
+                done(null, data);
                 return;
             }
 
-            var server = API_SERVERS[serverIndex++];
+            lastError = error;
 
-            request(server + path, function (error, data) {
-                if (error) {
-                    tryNext(error);
-                } else {
-                    done(null, data);
-                }
-            });
-        }
+            var status = error.status || 0;
+            var retryable =
+                status === 0 ||
+                status === 429 ||
+                status >= 500;
 
-        tryNext(null);
+            if (!retryable || attempt >= maxAttempts) {
+                done(error);
+                return;
+            }
+
+            setTimeout(tryNext, 500);
+        });
     }
+
+    tryNext();
+}
 
     function currentList() {
         return dataByRow[ROWS[selectedRow].key] || [];
@@ -1022,39 +1045,81 @@ function continueWatching() {
         renderBatch();
     }
 
-    function loadRow(rowIndex) {
-        var config = ROWS[rowIndex];
+    function loadHome() {
+    dataByRow.recent = loadRecentMedia();
 
-        if (config.key === "recent") {
-            dataByRow.recent = loadRecentMedia();
+    status.textContent = "در حال دریافت فیلم‌ها و سریال‌ها...";
 
-            renderRow(rowIndex, function () {
-                updateSelection();
-                updateStatus();
-            });
+    renderRow(0, function () {
+        updateSelection();
+        updateStatus();
+    });
 
-            return;
-        }
+    var pending = 4;
+    var heroShown = false;
 
-        fetchEndpoint(ENDPOINTS[config.key], function (error, raw) {
-            normalizeListAsync(error ? "[]" : raw, config.type, function (list) {
-                dataByRow[config.key] = list;
+    function finishRow(key, raw, type, error) {
+        normalizeListAsync(raw, type, function (list) {
+            dataByRow[key] = list;
 
-                renderRow(rowIndex, function () {
-                    if (config.key === "movies" && list.length) {
-                        showBanner(list[0], false);
-                    }
+            if (key === "movies" && !heroShown && list.length) {
+                heroShown = true;
 
-                    if (error) {
-                        console.log("[Bisnor TV] " + config.key + ": " + error.message);
-                    }
+                var randomIndex = Math.floor(
+                    Math.random() * list.length
+                );
+
+                showBanner(list[randomIndex], false);
+            }
+
+            if (error) {
+                console.log(
+                    "[Bisnor TV] " + key + ": " + error.message
+                );
+            }
+
+            pending--;
+
+            if (pending !== 0) return;
+
+            var rowIndex = 1;
+
+            function renderNext() {
+                if (rowIndex >= ROWS.length) {
+                    selectedRow = dataByRow.recent.length ? 0 : 1;
+                    selected = 0;
+                    heroSelected = true;
 
                     updateSelection();
                     updateStatus();
-                });
-            });
+                    return;
+                }
+
+                var currentIndex = rowIndex++;
+
+                renderRow(currentIndex, renderNext);
+            }
+
+            renderNext();
         });
     }
+
+    function loadEndpoint(key, type) {
+        fetchEndpoint(ENDPOINTS[key], function (error, raw) {
+            finishRow(
+                key,
+                error ? "[]" : raw,
+                type,
+                error
+            );
+        });
+    }
+
+    loadEndpoint("movies", "movie");
+    loadEndpoint("series", "serie");
+    loadEndpoint("top", "movie");
+    loadEndpoint("anime", "movie");
+}
 
     function openSearch() {
         searchOpen = true;
@@ -3452,15 +3517,7 @@ function closePlayer() {
     );
     document.body.focus();
 
-    (function scheduleRows(index) {
-        if (index >= ROWS.length) return;
-
-        loadRow(index);
-
-        setTimeout(function () {
-            scheduleRows(index + 1);
-        }, 200);
-    })(0);
-
+    loadHome();
     updateSelection();
+
 })();
