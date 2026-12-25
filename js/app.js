@@ -136,7 +136,7 @@ try {
     var heroMeta = document.getElementById("hero-meta");
     var heroOpen = document.getElementById("hero-open");
     var backButton = document.getElementById("back-button");
-
+var detailScrollTimer = null;
     var dataByRow = {
         recent: [],
         movies: [],
@@ -161,28 +161,43 @@ try {
     continueButton.disabled = true;
     continueButton.style.opacity = "0.5";
     function updateDetailsSelection() {
-        var hasContinue = continueButton.style.display !== "none";
+    var hasContinue = continueButton.style.display !== "none";
 
-        continueButton.classList.toggle(
-            "active",
-            detailFocusArea === "buttons" && hasContinue && detailButtonSelected === 0
-        );
+    continueButton.classList.toggle(
+        "active",
+        detailFocusArea === "buttons" && hasContinue && detailButtonSelected === 0
+    );
 
-        backButton.classList.toggle(
-            "active",
-            detailFocusArea === "buttons" &&
-            (!hasContinue || detailButtonSelected === 1)
-        );
+    backButton.classList.toggle(
+        "active",
+        detailFocusArea === "buttons" &&
+        (!hasContinue || detailButtonSelected === 1)
+    );
 
-        var detailInfo = document.querySelector(".detail-info");
-        if (!detailInfo) return;
+    var detailInfo = document.querySelector(".detail-info");
+    if (!detailInfo) return;
 
-        var focusedItem = detailInfo.querySelector(".selector-item.focused");
+    if (detailScrollTimer) {
+        clearTimeout(detailScrollTimer);
+    }
 
-        if (!focusedItem && detailFocusArea === "buttons") {
+    detailScrollTimer = setTimeout(function () {
+        if (!detailOpen) return;
+
+        var focusedItem = null;
+
+        if (detailFocusArea === "buttons") {
             focusedItem = hasContinue && detailButtonSelected === 0
                 ? continueButton
                 : backButton;
+        } else if (detailFocusArea === "seasons") {
+            focusedItem = seasonList.querySelector(".selector-item.focused");
+        } else if (detailFocusArea === "qualities") {
+            focusedItem = qualityList.querySelector(".selector-item.focused");
+        } else if (detailFocusArea === "episodes") {
+            focusedItem = episodeList.querySelector(".selector-item.focused");
+        } else if (detailFocusArea === "movie-qualities") {
+            focusedItem = movieQualityList.querySelector(".selector-item.focused");
         }
 
         if (!focusedItem) return;
@@ -190,25 +205,17 @@ try {
         var containerRect = detailInfo.getBoundingClientRect();
         var itemRect = focusedItem.getBoundingClientRect();
 
-        var visibleTop = containerRect.top + detailInfo.clientTop + 20;
-        var visibleBottom = visibleTop + detailInfo.clientHeight - 40;
-
-        var scrollAmount = 0;
+        var visibleTop = containerRect.top + detailInfo.clientTop + 18;
+        var visibleBottom = containerRect.top + detailInfo.clientTop +
+            detailInfo.clientHeight - 18;
 
         if (itemRect.top < visibleTop) {
-            scrollAmount = itemRect.top - visibleTop;
+            detailInfo.scrollTop -= visibleTop - itemRect.top;
         } else if (itemRect.bottom > visibleBottom) {
-            scrollAmount = itemRect.bottom - visibleBottom;
+            detailInfo.scrollTop += itemRect.bottom - visibleBottom;
         }
-
-        if (scrollAmount !== 0) {
-            var maxScroll = detailInfo.scrollHeight - detailInfo.clientHeight;
-            detailInfo.scrollTop = Math.max(
-                0,
-                Math.min(maxScroll, detailInfo.scrollTop + scrollAmount)
-            );
-        }
-    }
+    }, 0);
+}
 
     function moveEpisodeSelection(direction) {
         var items = episodeList.querySelectorAll(".selector-item");
