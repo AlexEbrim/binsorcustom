@@ -1507,7 +1507,25 @@ if (deleteButton) {
                     seasonList.appendChild(item);
                 })(j);
             }
+            var saved = activeMedia;
 
+var hasSavedSelection = (
+    Number(saved.position) > 0 ||
+    !!saved.lastSeasonTitle ||
+    !!saved.lastQualityTitle ||
+    !!saved.lastEpisodeTitle
+);
+
+if (!hasSavedSelection) {
+    detailFocusArea = "seasons";
+    selectedSeasonIndex = 0;
+    selectedQualityIndex = 0;
+    selectedEpisodeIndex = 0;
+    updateSeriesFocus();
+    return;
+}
+
+var seasonIndex = 0;    
             var saved = activeMedia;
             var seasonIndex = 0;
 
@@ -1578,49 +1596,50 @@ if (deleteButton) {
     }
 
     function selectSeriesSeason(index) {
-        if (index < 0 || index >= seriesSeasons.length) return;
+    if (index < 0 || index >= seriesSeasons.length) return;
 
-        selectedSeasonIndex = index;
-        selectedQualityIndex = 0;
-        selectedEpisodeIndex = 0;
+    selectedSeasonIndex = index;
+    selectedQualityIndex = 0;
+    selectedEpisodeIndex = 0;
 
-        var seasonItems = seasonList.querySelectorAll(".selector-item");
+    var seasonItems = seasonList.querySelectorAll(".selector-item");
 
-        for (var i = 0; i < seasonItems.length; i++) {
-            seasonItems[i].classList.toggle("active", i === index);
-        }
-
-        var qualities = seriesSeasons[index].qualities || [];
-
-        qualityList.innerHTML = "";
-        episodeList.innerHTML = "";
-
-        if (!qualities.length) {
-            qualityList.textContent = "کیفیتی برای این فصل موجود نیست.";
-            episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
-            updateSeriesFocus();
-            return;
-        }
-
-        for (var j = 0; j < qualities.length; j++) {
-            (function (qualityIndex) {
-                var item = document.createElement("div");
-
-                item.className = "selector-item";
-                item.textContent = qualities[qualityIndex].title;
-
-                item.addEventListener("click", function () {
-                    detailFocusArea = "qualities";
-                    selectSeriesQuality(qualityIndex);
-                });
-
-                qualityList.appendChild(item);
-            })(j);
-        }
-
-        selectSeriesQuality(0);
-        updateSeriesFocus();
+    for (var i = 0; i < seasonItems.length; i++) {
+        seasonItems[i].classList.toggle("active", i === index);
     }
+
+    var qualities = seriesSeasons[index].qualities || [];
+
+    qualityList.innerHTML = "";
+    episodeList.innerHTML = "";
+
+    if (!qualities.length) {
+        qualityList.textContent = "کیفیتی برای این فصل موجود نیست.";
+        episodeList.textContent = "قسمتی برای این فصل موجود نیست.";
+        updateSeriesFocus();
+        return;
+    }
+
+    for (var j = 0; j < qualities.length; j++) {
+        (function (qualityIndex) {
+            var item = document.createElement("div");
+
+            item.className = "selector-item";
+            item.textContent = qualities[qualityIndex].title;
+
+            item.addEventListener("click", function () {
+                detailFocusArea = "qualities";
+                selectSeriesQuality(qualityIndex);
+            });
+
+            qualityList.appendChild(item);
+        })(j);
+    }
+
+    episodeList.textContent = "ابتدا کیفیت را انتخاب کنید.";
+
+    updateSeriesFocus();
+}
 
     function selectSeriesQuality(index) {
         if (!seriesSeasons[selectedSeasonIndex]) return;
@@ -1778,22 +1797,6 @@ if (deleteButton) {
             return;
         }
 
-        var bestIndex = 0;
-        var bestQuality = -1;
-
-        for (var j = 0; j < movieSources.length; j++) {
-            var label = getMovieQualityLabel(movieSources[j]);
-            var match = label.match(/\d+/);
-            var quality = match ? parseInt(match[0], 10) : 0;
-
-            if (quality > bestQuality) {
-                bestQuality = quality;
-                bestIndex = j;
-            }
-        }
-
-        selectedMovieQualityIndex = bestIndex;
-
         for (var k = 0; k < movieSources.length; k++) {
             (function (index) {
                 var item = document.createElement("div");
@@ -1811,12 +1814,12 @@ if (deleteButton) {
             })(k);
         }
         if (media.lastQualityLabel) {
-            for (var q = 0; q < movieSources.length; q++) {
-                if (
-                    getMovieQualityLabel(movieSources[q]) === media.lastQualityLabel
-                ) {
-                    selectedMovieQualityIndex = q;
-                    break;
+            if (Number(media.position) > 0 && media.lastQualityLabel) {
+                for (var q = 0; q < movieSources.length; q++) {
+                    if (getMovieQualityLabel(movieSources[q]) === media.lastQualityLabel) {
+                        selectedMovieQualityIndex = q;
+                        break;
+                    }
                 }
             }
         }
