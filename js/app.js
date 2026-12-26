@@ -624,6 +624,34 @@ var subtitleOverlayTimer = null;
     function continueWatching() {
         if (!activeMedia || continueButton.disabled) return;
 
+        var latestItems = loadRecentMedia();
+        var mediaId = String(activeMedia.id || activeMedia.title);
+        var mediaType = activeMedia.type === "serie" ? "serie" : "movie";
+
+        for (var i = 0; i < latestItems.length; i++) {
+            var item = latestItems[i];
+
+            if (
+                String(item.id || item.title) === mediaId &&
+                item.type === mediaType
+            ) {
+                activeMedia.position = item.position || 0;
+                activeMedia.duration = item.duration || 0;
+                activeMedia.lastSeasonTitle = item.lastSeasonTitle || "";
+                activeMedia.lastQualityTitle = item.lastQualityTitle || "";
+                activeMedia.lastEpisodeTitle = item.lastEpisodeTitle || "";
+                activeMedia.lastEpisodeIndex = item.lastEpisodeIndex || 0;
+                break;
+            }
+        }
+
+        var position = activeMedia.position || 0;
+        var duration = activeMedia.duration || 0;
+
+        if (duration > 0 && position >= duration - 10000) {
+            position = 0;
+        }
+
         var position = activeMedia.position || 0;
         var duration = activeMedia.duration || 0;
 
