@@ -1870,8 +1870,30 @@ function handleHlsSubtitleCues(data) {
     );
 }
 function getSubtitleDisplayName(caption) {
+    var values = [
+        caption.label,
+        caption.lang
+    ];
 
-    return "test";
+    for (var i = 0; i < values.length; i++) {
+        var label = String(values[i] || "").trim().toUpperCase();
+
+        if (
+            label === "UN" ||
+            label === "PE" ||
+            label === "PER" ||
+            label === "FA" ||
+            label === "FAR" ||
+            label === "FAS" ||
+            label === "FA-IR" ||
+            label.indexOf("FA-") === 0
+        ) {
+            return "فارسی";
+        }
+    }
+
+    var fallback = caption.label || caption.lang || "Subtitle";
+    return fallback;
 }
 
 function updateSubtitleButton() {
@@ -1951,8 +1973,29 @@ function renderSubtitleMenu() {
     }];
 
     for (var i = 0; i < playerCaptions.length; i++) {
+        var caption = playerCaptions[i];
+        var label = String(caption.label || "").trim();
+        var lang = String(caption.lang || "").trim();
+
+        var normalizedLabel = label.toLowerCase();
+        var normalizedLang = lang.toLowerCase();
+
+        var isPersian =
+            normalizedLabel === "un" ||
+            normalizedLang === "un" ||
+            normalizedLabel === "pe" ||
+            normalizedLang === "pe" ||
+            normalizedLabel === "per" ||
+            normalizedLang === "per" ||
+            normalizedLabel === "fa" ||
+            normalizedLang === "fa" ||
+            normalizedLabel === "fas" ||
+            normalizedLang === "fas" ||
+            normalizedLabel === "fa-ir" ||
+            normalizedLang === "fa-ir";
+
         options.push({
-            label: getSubtitleDisplayName(playerCaptions[i]),
+            label: isPersian ? "فارسی" : getSubtitleDisplayName(caption),
             index: i
         });
     }
