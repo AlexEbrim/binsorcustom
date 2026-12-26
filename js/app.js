@@ -3241,11 +3241,54 @@ function getMovieSourceDisplayLabel(source, index, sources) {
         updateDetailsSelection();
     }
 
+    function mergeRecentPlayback(media) {
+    if (!media) return media;
+
+    var items = loadRecentMedia();
+    var type = media.type === "serie" ? "serie" : "movie";
+    var mediaId = String(media.id || "");
+    var mediaTitle = String(media.title || "");
+
+    for (var i = 0; i < items.length; i++) {
+        var item = items[i];
+
+        if (item.type !== type) continue;
+
+        var sameId = mediaId &&
+            String(item.id || "") === mediaId;
+
+        var sameTitle = mediaTitle &&
+            String(item.title || "") === mediaTitle;
+
+        if (!sameId && !sameTitle) continue;
+
+        var merged = {};
+
+        for (var key in media) {
+            if (media.hasOwnProperty(key)) {
+                merged[key] = media[key];
+            }
+        }
+
+        merged.position = Number(item.position) || 0;
+        merged.duration = Number(item.duration) || 0;
+        merged.lastQualityLabel = item.lastQualityLabel || "";
+        merged.lastSeasonTitle = item.lastSeasonTitle || "";
+        merged.lastQualityTitle = item.lastQualityTitle || "";
+        merged.lastEpisodeTitle = item.lastEpisodeTitle || "";
+        merged.lastEpisodeIndex = Number(item.lastEpisodeIndex) || 0;
+
+        return merged;
+    }
+
+    return media;
+}
+
     function openDetails(media) {
         media = media || currentMedia();
 
         if (!media) return;
-
+        media = mergeRecentPlayback(media);
         activeMedia = media;
         detailOpen = true;
         var hasSavedProgress = Number(media.position) > 0;
