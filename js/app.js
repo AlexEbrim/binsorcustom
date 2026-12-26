@@ -1877,7 +1877,9 @@ function getSubtitleDisplayName(caption) {
         if (
             label === "PER" ||
             label === "PE" ||
+            label === "pe" ||
             label === "FA" ||
+            label === "un" ||
             label === "FAR" ||
             label === "FAS" ||
             label === "FA-IR"
