@@ -43,7 +43,7 @@ try {
     var API_KEY = "4F5A9C3D9A86FA54EACEDDD635185";
 
     var API_SERVERS = [
-        "http://138.124.53.174",
+        "https://server-hi-speed-iran.info",
     ];
 
     var ENDPOINTS = {
@@ -1320,7 +1320,7 @@ var subtitleOverlayTimer = null;
         searchStatus.textContent = "در حال جست‌وجو...";
 
         var endpoint =
-            "/bsor-api/search/" + encodeURIComponent(query) + "/" + API_KEY + "/";
+            "/api/search/" + encodeURIComponent(query) + "/" + API_KEY + "/";
 
         searchRequest = fetchSearchEndpoint(endpoint, function (error, raw) {
             if (requestId !== searchRequestId || !searchOpen) return;
@@ -2942,7 +2942,7 @@ hlsPlayer.on(Hls.Events.CUES_PARSED, function (event, data) {
         }
     }
 
-    if (!quality) quality = "کیفیت نامشخص";
+    if (!quality) quality = "تیزر";
 
     return quality;
 }
