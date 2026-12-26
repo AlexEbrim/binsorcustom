@@ -1870,28 +1870,8 @@ function handleHlsSubtitleCues(data) {
     );
 }
 function getSubtitleDisplayName(caption) {
-    var label = String(
-        caption.label || caption.lang || ""
-    ).toUpperCase();
 
-        if (
-            label === "PER" ||
-            label === "PE" ||
-            label === "pe" ||
-            label === "FA" ||
-            label === "un" ||
-            label === "FAR" ||
-            label === "FAS" ||
-            label === "FA-IR"
-        ) {
-            return "فارسی";
-        }
-
-    if (label === "ENG" || label === "EN" || label.indexOf("EN-") === 0) {
-        return "English";
-    }
-
-    return caption.label || caption.lang || "Subtitle";
+    return "test";
 }
 
 function updateSubtitleButton() {
